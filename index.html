@@ -131,7 +131,11 @@ function renderChat(){
  if(!current || !current.messages.length){
   addMessage("أهلاً بك في Smart AI! 👋\nأنا مساعدك الذكي. اسألني عن الدراسة أو البرمجة أو التكنولوجيا أو أي موضوع مفيد.","ai",false);
  }else{
-  current.messages.forEach(m=>addMessage(m.text,m.type,false));
+  current.messages.forEach(m=>{
+   if(m.type==="image"){
+    addMessage(m.text||"🖼️ صورة تم إنشاؤها في محادثة سابقة","ai",false);
+   }else addMessage(m.text,m.type,false);
+  });
  }
  area.scrollTop=area.scrollHeight;
  history=[];
@@ -225,6 +229,27 @@ function showPanel(panel){
  document.getElementById("imageTab").classList.toggle("active",panel==="image");
 }
 
+function isImageRequest(text){
+ return /(ارسم|صمم|صمّم|أنشئ|انشئ|اعمل|ولّد|ولد|توليد).{0,45}(صورة|رسمة|رسم)|(صورة|رسمة)\\s+(لـ|ل|عن)/i.test(text);
+}
+
+function addImageToChat(src,current){
+ const area=document.getElementById("chat");
+ const wrap=document.createElement("div");
+ wrap.className="msg ai";
+ const img=document.createElement("img");
+ img.src=src;
+ img.alt="صورة أنشأها Smart AI";
+ img.style.cssText="display:block;width:100%;max-width:520px;border-radius:12px";
+ wrap.appendChild(img);
+ area.appendChild(wrap);
+ area.scrollTop=area.scrollHeight;
+ current.messages.push({type:"image",text:"🖼️ صورة تم إنشاؤها في هذه المحادثة"});
+ current.updated=Date.now();
+ saveChats();
+ renderHistory();
+}
+
 async function sendMessage(){
  if(busy)return;
  const input=document.getElementById("message");
@@ -260,7 +285,21 @@ async function sendMessage(){
 
   if(currentId===current.id){
    addMessage(data.reply,"ai");
-   status.textContent="تم الرد بنجاح ✅";
+   if(isImageRequest(message)){
+    status.textContent="تم الرد. جاري إنشاء الصورة الآن...";
+    const imageResponse=await fetch(API_BASE,{
+     method:"POST",
+     headers:{"Content-Type":"application/json"},
+     body:JSON.stringify({action:"image",prompt:message})
+    });
+    const imageData=await imageResponse.json();
+    if(!imageResponse.ok||!imageData.success||!imageData.image)
+     throw new Error(imageData.details||imageData.error||"تعذر إنشاء الصورة");
+    addImageToChat(imageData.image,current);
+    status.textContent="تم إنشاء الصورة بنجاح ✅";
+   }else{
+    status.textContent="تم الرد بنجاح ✅";
+   }
   }
  }catch(error){
   if(currentId===current.id){
@@ -289,7 +328,7 @@ async function generateImage(){
   const response=await fetch(API_BASE,{
    method:"POST",
    headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({action:"image",message:prompt})
+   body:JSON.stringify({action:"image",prompt})
   });
   const data=await response.json();
   if(!response.ok||!data.success||!data.image)
