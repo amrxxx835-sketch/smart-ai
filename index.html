@@ -66,6 +66,11 @@ textarea{flex:1;min-width:0;resize:vertical;min-height:52px;max-height:130px;pad
 }
 .download-image-btn:hover{background:#285fca}
 .status{color:#9fb0c8;font-size:13px;margin-top:12px;min-height:20px}
+#videoPanel{display:none}
+#videoPanel textarea{width:100%;min-height:110px}
+.video-result{display:none;margin:18px auto;max-width:650px}
+.video-result video{display:block;width:100%;border-radius:14px;background:#000}
+.download-video-btn{display:inline-block;margin-top:10px;padding:11px 16px;border:0;border-radius:9px;background:#3976e8;color:#fff;text-decoration:none}
 footer{text-align:center;color:#75849b;padding:25px;font-size:13px}
 
 @media(max-width:650px){
@@ -92,6 +97,7 @@ footer{text-align:center;color:#75849b;padding:25px;font-size:13px}
   <button class="action primary" onclick="newChat()">＋ محادثة جديدة</button>
   <button class="action" onclick="showPanel('chat')">الدردشة</button>
   <button class="action" onclick="showPanel('image')">🎨 توليد الصور</button>
+  <button class="action" onclick="showPanel('video')">🎬 توليد الفيديوهات</button>
   <h3>📚 السجل</h3>
   <div id="historyList"></div>
   <button class="action" onclick="clearAll()">مسح كل المحادثات</button>
@@ -101,6 +107,7 @@ footer{text-align:center;color:#75849b;padding:25px;font-size:13px}
   <div class="tabs">
     <button id="chatTab" class="active" onclick="showPanel('chat')">💬 الدردشة</button>
     <button id="imageTab" onclick="showPanel('image')">🎨 توليد الصور</button>
+    <button id="videoTab" onclick="showPanel('video')">🎬 الفيديو</button>
   </div>
 
   <section class="panel" id="chatPanel">
@@ -128,6 +135,18 @@ footer{text-align:center;color:#75849b;padding:25px;font-size:13px}
         ⬇ تحميل الصورة
       </button>
       <img id="resultImage" alt="الصورة المنشأة">
+    </div>
+  </section>
+
+  <section class="panel" id="videoPanel">
+    <h3>🎬 إنشاء فيديو بالذكاء الاصطناعي</h3>
+    <p>اكتب موضوع الفيديو، وسيحوّله Smart AI إلى مشاهد نصية متحركة.</p>
+    <textarea id="videoPrompt" maxlength="1500" placeholder="مثال: نصائح للمذاكرة وتنظيم الوقت..."></textarea>
+    <button class="send" style="padding:13px 22px;margin-top:12px" id="videoBtn" onclick="generateVideo()">إنشاء الفيديو</button>
+    <div class="status" id="videoStatus">مدة الفيديو تصل إلى 60 ثانية. إنشاء الفيديو يستهلك من رصيد JSON2Video المجاني.</div>
+    <div class="video-result" id="videoResult">
+      <video id="resultVideo" controls playsinline></video>
+      <a class="download-video-btn" id="downloadVideo" href="#" target="_blank" rel="noopener">⬇ فتح / تحميل الفيديو</a>
     </div>
   </section>
 </div>
@@ -312,9 +331,11 @@ function clearAll(){
 function showPanel(panel){
   document.getElementById("chatPanel").style.display=panel==="chat"?"block":"none";
   document.getElementById("imagePanel").style.display=panel==="image"?"block":"none";
+  document.getElementById("videoPanel").style.display=panel==="video"?"block":"none";
 
   document.getElementById("chatTab").classList.toggle("active",panel==="chat");
   document.getElementById("imageTab").classList.toggle("active",panel==="image");
+  document.getElementById("videoTab").classList.toggle("active",panel==="video");
 }
 
 function isImageRequest(text){
@@ -466,6 +487,82 @@ async function sendMessage(){
     busy=false;
     btn.disabled=false;
     input.focus();
+  }
+}
+
+
+async function generateVideo(){
+  const prompt=document.getElementById("videoPrompt").value.trim();
+  const btn=document.getElementById("videoBtn");
+  const status=document.getElementById("videoStatus");
+  const result=document.getElementById("videoResult");
+  const video=document.getElementById("resultVideo");
+  const download=document.getElementById("downloadVideo");
+
+  if(!prompt){
+    status.textContent="اكتب وصف الفيديو أولاً.";
+    return;
+  }
+
+  btn.disabled=true;
+  result.style.display="none";
+  video.removeAttribute("src");
+  video.load();
+  status.textContent="جاري إرسال طلب إنشاء الفيديو...";
+
+  try{
+    const createResponse=await fetch(API_BASE,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({action:"video_create",prompt})
+    });
+    const createData=await createResponse.json();
+
+    if(!createResponse.ok||!createData.success||!createData.project){
+      throw new Error(createData.details||createData.error||"تعذر بدء إنشاء الفيديو");
+    }
+
+    status.textContent="تم إرسال الطلب. جاري إنشاء الفيديو، قد يستغرق ذلك عدة دقائق...";
+
+    let readyUrl=null;
+    for(let attempt=0;attempt<60;attempt++){
+      await new Promise(resolve=>setTimeout(resolve,5000));
+
+      const statusResponse=await fetch(API_BASE,{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({action:"video_status",project:createData.project})
+      });
+      const statusData=await statusResponse.json();
+
+      if(!statusResponse.ok||!statusData.success){
+        throw new Error(statusData.error||"تعذر متابعة حالة الفيديو");
+      }
+
+      const state=String(statusData.status||"").toLowerCase();
+      if(statusData.url&&["done","finished","completed","success"].includes(state)){
+        readyUrl=statusData.url;
+        break;
+      }
+      if(state==="error"||state==="failed"){
+        throw new Error(statusData.message||"فشل إنشاء الفيديو");
+      }
+      status.textContent="جاري تجهيز الفيديو... ("+(attempt+1)+"/60)";
+    }
+
+    if(!readyUrl){
+      throw new Error("الفيديو لم يجهز خلال الوقت المحدد. يمكنك المحاولة لاحقاً.");
+    }
+
+    video.src=readyUrl;
+    download.href=readyUrl;
+    download.download="Smart-AI-Video.mp4";
+    result.style.display="block";
+    status.textContent="تم إنشاء الفيديو بنجاح ✅";
+  }catch(error){
+    status.textContent="لم يتم إنشاء الفيديو: "+error.message;
+  }finally{
+    btn.disabled=false;
   }
 }
 
