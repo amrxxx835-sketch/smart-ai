@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101827">
 <title>Smart AI - مساعدك الذكي</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#0b1220;color:#f1f5f9;font-family:Arial,sans-serif}
@@ -35,61 +36,102 @@ textarea{flex:1;min-width:0;resize:vertical;min-height:52px;max-height:130px;pad
 .send:disabled{opacity:.5;cursor:wait}
 #imagePanel{display:none}
 #imagePanel textarea{width:100%;min-height:100px}
-#resultImage{display:none;width:100%;max-width:550px;margin:20px auto;border-radius:14px}
+
+/* إطار الصورة وزر التحميل */
+.image-result{
+  display:none;
+  position:relative;
+  width:100%;
+  max-width:550px;
+  margin:20px auto;
+}
+#resultImage{
+  display:block;
+  width:100%;
+  border-radius:14px;
+}
+.download-image-btn{
+  position:absolute;
+  top:10px;
+  left:10px;
+  z-index:2;
+  padding:10px 14px;
+  background:#3976e8;
+  color:white;
+  border:0;
+  border-radius:9px;
+  font-size:14px;
+  font-weight:bold;
+  box-shadow:0 2px 8px #0005;
+}
+.download-image-btn:hover{background:#285fca}
 .status{color:#9fb0c8;font-size:13px;margin-top:12px;min-height:20px}
 footer{text-align:center;color:#75849b;padding:25px;font-size:13px}
+
 @media(max-width:650px){
-.layout{grid-template-columns:1fr}
-.sidebar{order:2}
-#chat{height:55vh}
-.logo{font-size:19px}
-.send{padding:0 13px}
+  .layout{grid-template-columns:1fr}
+  .sidebar{order:2}
+  #chat{height:55vh}
+  .logo{font-size:19px}
+  .send{padding:0 13px}
 }
 </style>
 </head>
+
 <body>
 <header>
- <div class="logo">✨ Smart AI</div>
- <span>مساعدك الذكي</span>
+  <div class="logo">✨ Smart AI</div>
+  <span>مساعدك الذكي</span>
 </header>
 
 <main>
 <div class="layout">
 
 <aside class="sidebar">
- <h3>💬 المحادثات</h3>
- <button class="action primary" onclick="newChat()">＋ محادثة جديدة</button>
- <button class="action" onclick="showPanel('chat')">الدردشة</button>
- <button class="action" onclick="showPanel('image')">🎨 توليد الصور</button>
- <h3>📚 السجل</h3>
- <div id="historyList"></div>
- <button class="action" onclick="clearAll()">مسح كل المحادثات</button>
+  <h3>💬 المحادثات</h3>
+  <button class="action primary" onclick="newChat()">＋ محادثة جديدة</button>
+  <button class="action" onclick="showPanel('chat')">الدردشة</button>
+  <button class="action" onclick="showPanel('image')">🎨 توليد الصور</button>
+  <h3>📚 السجل</h3>
+  <div id="historyList"></div>
+  <button class="action" onclick="clearAll()">مسح كل المحادثات</button>
 </aside>
 
 <div>
- <div class="tabs">
-  <button id="chatTab" class="active" onclick="showPanel('chat')">💬 الدردشة</button>
-  <button id="imageTab" onclick="showPanel('image')">🎨 توليد الصور</button>
- </div>
-
- <section class="panel" id="chatPanel">
-  <div id="chat"></div>
-  <div class="input-area">
-   <textarea id="message" placeholder="اكتب سؤالك هنا..." rows="2"></textarea>
-   <button class="send" id="sendBtn" onclick="sendMessage()">إرسال</button>
+  <div class="tabs">
+    <button id="chatTab" class="active" onclick="showPanel('chat')">💬 الدردشة</button>
+    <button id="imageTab" onclick="showPanel('image')">🎨 توليد الصور</button>
   </div>
-  <div class="status" id="chatStatus"></div>
- </section>
 
- <section class="panel" id="imagePanel">
-  <h3>🎨 إنشاء صورة بالذكاء الاصطناعي</h3>
-  <p>اكتب وصف الصورة التي تريد إنشاءها.</p>
-  <textarea id="imagePrompt" placeholder="مثال: مدينة مستقبلية وقت الغروب..."></textarea>
-  <button class="send" style="padding:13px 22px;margin-top:12px" id="imageBtn" onclick="generateImage()">إنشاء الصورة</button>
-  <div class="status" id="imageStatus"></div>
-  <img id="resultImage" alt="الصورة المنشأة">
- </section>
+  <section class="panel" id="chatPanel">
+    <div id="chat"></div>
+    <div class="input-area">
+      <textarea id="message" placeholder="اكتب سؤالك هنا..." rows="2"></textarea>
+      <button class="send" id="sendBtn" onclick="sendMessage()">إرسال</button>
+    </div>
+    <div class="status" id="chatStatus"></div>
+  </section>
+
+  <section class="panel" id="imagePanel">
+    <h3>🎨 إنشاء صورة بالذكاء الاصطناعي</h3>
+    <p>اكتب وصف الصورة التي تريد إنشاءها.</p>
+    <textarea id="imagePrompt" placeholder="مثال: مدينة مستقبلية وقت الغروب..."></textarea>
+
+    <button class="send" style="padding:13px 22px;margin-top:12px" id="imageBtn" onclick="generateImage()">
+      إنشاء الصورة
+    </button>
+
+    <div class="status" id="imageStatus"></div>
+
+    <div class="image-result" id="imageResultWrap">
+      <button class="download-image-btn" onclick="downloadImage()">
+        ⬇ تحميل الصورة
+      </button>
+      <img id="resultImage" alt="الصورة المنشأة">
+    </div>
+  </section>
 </div>
+
 </div>
 </main>
 
@@ -105,248 +147,377 @@ let history=[];
 let busy=false;
 
 function saveChats(){
- try{localStorage.setItem(STORAGE_KEY,JSON.stringify(chats));}
- catch(e){document.getElementById("chatStatus").textContent="تعذر حفظ المحادثات في المتصفح.";}
+  try{
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(chats));
+  }catch(e){
+    document.getElementById("chatStatus").textContent="تعذر حفظ المحادثات في المتصفح.";
+  }
 }
 
 function loadChats(){
- try{chats=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");}
- catch(e){chats=[];}
- if(!Array.isArray(chats))chats=[];
- if(chats.length){
-  currentId=chats[0].id;
-  openChat(currentId);
- }else newChat();
- renderHistory();
+  try{
+    chats=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");
+  }catch(e){
+    chats=[];
+  }
+
+  if(!Array.isArray(chats))chats=[];
+
+  if(chats.length){
+    currentId=chats[0].id;
+    openChat(currentId);
+  }else{
+    newChat();
+  }
+
+  renderHistory();
 }
 
 function getCurrent(){
- return chats.find(c=>c.id===currentId);
+  return chats.find(c=>c.id===currentId);
 }
 
 function renderChat(){
- const area=document.getElementById("chat");
- area.innerHTML="";
- const current=getCurrent();
- if(!current || !current.messages.length){
-  addMessage("أهلاً بك في Smart AI! 👋\nأنا مساعدك الذكي. اسألني عن الدراسة أو البرمجة أو التكنولوجيا أو أي موضوع مفيد.","ai",false);
- }else{
-  current.messages.forEach(m=>{
-   if(m.type==="image"){
-    addMessage(m.text||"🖼️ صورة تم إنشاؤها في محادثة سابقة","ai",false);
-   }else addMessage(m.text,m.type,false);
-  });
- }
- area.scrollTop=area.scrollHeight;
- history=[];
- if(current){
-  current.messages.forEach(m=>{
-   history.push({role:m.type==="user"?"user":"assistant",content:m.text});
-  });
- }
- history=history.slice(-20);
+  const area=document.getElementById("chat");
+  area.innerHTML="";
+
+  const current=getCurrent();
+
+  if(!current || !current.messages.length){
+    addMessage("أهلاً بك في Smart AI! 👋\nأنا مساعدك الذكي. اسألني عن الدراسة أو البرمجة أو التكنولوجيا أو أي موضوع مفيد.","ai",false);
+  }else{
+    current.messages.forEach(m=>{
+      if(m.type==="image"){
+        addMessage(m.text||"🖼️ صورة تم إنشاؤها في محادثة سابقة","ai",false);
+      }else{
+        addMessage(m.text,m.type,false);
+      }
+    });
+  }
+
+  area.scrollTop=area.scrollHeight;
+  history=[];
+
+  if(current){
+    current.messages.forEach(m=>{
+      history.push({
+        role:m.type==="user"?"user":"assistant",
+        content:m.text
+      });
+    });
+  }
+
+  history=history.slice(-20);
 }
 
 function addMessage(text,type,store=true){
- const area=document.getElementById("chat");
- const div=document.createElement("div");
- div.className="msg "+type;
- div.textContent=text;
- area.appendChild(div);
- area.scrollTop=area.scrollHeight;
- if(store){
-  const current=getCurrent();
-  if(current){
-   current.messages.push({text,type});
-   current.updated=Date.now();
-   saveChats();
-   renderHistory();
+  const area=document.getElementById("chat");
+  const div=document.createElement("div");
+
+  div.className="msg "+type;
+  div.textContent=text;
+  area.appendChild(div);
+  area.scrollTop=area.scrollHeight;
+
+  if(store){
+    const current=getCurrent();
+
+    if(current){
+      current.messages.push({text,type});
+      current.updated=Date.now();
+      saveChats();
+      renderHistory();
+    }
   }
- }
- return div;
+
+  return div;
 }
 
 function renderHistory(){
- const list=document.getElementById("historyList");
- list.innerHTML="";
- chats.sort((a,b)=>b.updated-a.updated);
- chats.forEach(c=>{
-  const row=document.createElement("div");
-  row.className="history-item";
-  const open=document.createElement("button");
-  open.textContent=c.title||"محادثة جديدة";
-  open.onclick=()=>openChat(c.id);
-  const del=document.createElement("button");
-  del.textContent="×";
-  del.title="حذف المحادثة";
-  del.onclick=()=>deleteChat(c.id);
-  row.append(open,del);
-  list.appendChild(row);
- });
+  const list=document.getElementById("historyList");
+  list.innerHTML="";
+
+  chats.sort((a,b)=>b.updated-a.updated);
+
+  chats.forEach(c=>{
+    const row=document.createElement("div");
+    row.className="history-item";
+
+    const open=document.createElement("button");
+    open.textContent=c.title||"محادثة جديدة";
+    open.onclick=()=>openChat(c.id);
+
+    const del=document.createElement("button");
+    del.textContent="×";
+    del.title="حذف المحادثة";
+    del.onclick=()=>deleteChat(c.id);
+
+    row.append(open,del);
+    list.appendChild(row);
+  });
 }
 
 function newChat(){
- const id=Date.now().toString()+"_"+Math.random().toString(36).slice(2,7);
- chats.unshift({id,title:"محادثة جديدة",messages:[],updated:Date.now()});
- currentId=id;
- saveChats();
- renderChat();
- renderHistory();
- document.getElementById("chatStatus").textContent="محادثة جديدة";
- showPanel("chat");
+  const id=Date.now().toString()+"_"+Math.random().toString(36).slice(2,7);
+
+  chats.unshift({
+    id,
+    title:"محادثة جديدة",
+    messages:[],
+    updated:Date.now()
+  });
+
+  currentId=id;
+  saveChats();
+  renderChat();
+  renderHistory();
+
+  document.getElementById("chatStatus").textContent="محادثة جديدة";
+  showPanel("chat");
 }
 
 function openChat(id){
- currentId=id;
- renderChat();
- renderHistory();
- showPanel("chat");
+  currentId=id;
+  renderChat();
+  renderHistory();
+  showPanel("chat");
 }
 
 function deleteChat(id){
- chats=chats.filter(c=>c.id!==id);
- if(currentId===id){
-  currentId=null;
-  if(chats.length)openChat(chats[0].id);
-  else newChat();
- }
- saveChats();
- renderHistory();
+  chats=chats.filter(c=>c.id!==id);
+
+  if(currentId===id){
+    currentId=null;
+
+    if(chats.length){
+      openChat(chats[0].id);
+    }else{
+      newChat();
+    }
+  }
+
+  saveChats();
+  renderHistory();
 }
 
 function clearAll(){
- if(!confirm("هل تريد حذف جميع المحادثات المحفوظة؟"))return;
- chats=[];
- currentId=null;
- localStorage.removeItem(STORAGE_KEY);
- newChat();
+  if(!confirm("هل تريد حذف جميع المحادثات المحفوظة؟"))return;
+
+  chats=[];
+  currentId=null;
+  localStorage.removeItem(STORAGE_KEY);
+  newChat();
 }
 
 function showPanel(panel){
- document.getElementById("chatPanel").style.display=panel==="chat"?"block":"none";
- document.getElementById("imagePanel").style.display=panel==="image"?"block":"none";
- document.getElementById("chatTab").classList.toggle("active",panel==="chat");
- document.getElementById("imageTab").classList.toggle("active",panel==="image");
+  document.getElementById("chatPanel").style.display=panel==="chat"?"block":"none";
+  document.getElementById("imagePanel").style.display=panel==="image"?"block":"none";
+
+  document.getElementById("chatTab").classList.toggle("active",panel==="chat");
+  document.getElementById("imageTab").classList.toggle("active",panel==="image");
 }
 
 function isImageRequest(text){
- return /(ارسم|صمم|صمّم|أنشئ|انشئ|اعمل|ولّد|ولد|توليد).{0,45}(صورة|رسمة|رسم)|(صورة|رسمة)\\s+(لـ|ل|عن)/i.test(text);
+  return /(ارسم|صمم|صمّم|أنشئ|انشئ|اعمل|ولّد|ولد|توليد).{0,45}(صورة|رسمة|رسم)|(صورة|رسمة)\s+(لـ|ل|عن)/i.test(text);
 }
 
 function addImageToChat(src,current){
- const area=document.getElementById("chat");
- const wrap=document.createElement("div");
- wrap.className="msg ai";
- const img=document.createElement("img");
- img.src=src;
- img.alt="صورة أنشأها Smart AI";
- img.style.cssText="display:block;width:100%;max-width:520px;border-radius:12px";
- wrap.appendChild(img);
- area.appendChild(wrap);
- area.scrollTop=area.scrollHeight;
- current.messages.push({type:"image",text:"🖼️ صورة تم إنشاؤها في هذه المحادثة"});
- current.updated=Date.now();
- saveChats();
- renderHistory();
+  const area=document.getElementById("chat");
+  const wrap=document.createElement("div");
+
+  wrap.className="msg ai";
+
+  const img=document.createElement("img");
+  img.src=src;
+  img.alt="صورة أنشأها Smart AI";
+  img.style.cssText="display:block;width:100%;max-width:520px;border-radius:12px";
+
+  wrap.appendChild(img);
+  area.appendChild(wrap);
+  area.scrollTop=area.scrollHeight;
+
+  current.messages.push({
+    type:"image",
+    text:"🖼️ صورة تم إنشاؤها في هذه المحادثة"
+  });
+
+  current.updated=Date.now();
+  saveChats();
+  renderHistory();
+}
+
+/* تحميل الصورة إلى جهاز المستخدم */
+async function downloadImage(){
+  const img=document.getElementById("resultImage");
+
+  if(!img.src){
+    alert("لا توجد صورة لتحميلها.");
+    return;
+  }
+
+  try{
+    const response=await fetch(img.src);
+
+    if(!response.ok){
+      throw new Error("تعذر تجهيز الصورة للتحميل.");
+    }
+
+    const blob=await response.blob();
+    const objectURL=URL.createObjectURL(blob);
+
+    const link=document.createElement("a");
+    link.href=objectURL;
+    link.download="Smart-AI-Image.png";
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(()=>{
+      URL.revokeObjectURL(objectURL);
+    },1000);
+
+  }catch(error){
+    alert("لم يتم تحميل الصورة: "+error.message);
+  }
 }
 
 async function sendMessage(){
- if(busy)return;
- const input=document.getElementById("message");
- const btn=document.getElementById("sendBtn");
- const status=document.getElementById("chatStatus");
- const message=input.value.trim();
- if(!message)return;
+  if(busy)return;
 
- const current=getCurrent();
- if(!current)return;
+  const input=document.getElementById("message");
+  const btn=document.getElementById("sendBtn");
+  const status=document.getElementById("chatStatus");
+  const message=input.value.trim();
 
- const oldHistory=history.slice();
- addMessage(message,"user");
- if(current.messages.filter(m=>m.type==="user").length===1){
-  current.title=message.slice(0,35);
-  saveChats();
-  renderHistory();
- }
+  if(!message)return;
 
- input.value="";
- busy=true;
- btn.disabled=true;
- status.textContent="Smart AI يفكر الآن...";
+  const current=getCurrent();
+  if(!current)return;
 
- try{
-  const response=await fetch(API_BASE,{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({action:"chat",message,history:oldHistory})
-  });
-  const data=await response.json();
-  if(!response.ok||!data.success)throw new Error(data.details||data.error||"تعذر الحصول على رد");
+  const oldHistory=history.slice();
 
-  if(currentId===current.id){
-   addMessage(data.reply,"ai");
-   if(isImageRequest(message)){
-    status.textContent="تم الرد. جاري إنشاء الصورة الآن...";
-    const imageResponse=await fetch(API_BASE,{
-     method:"POST",
-     headers:{"Content-Type":"application/json"},
-     body:JSON.stringify({action:"image",prompt:message})
+  addMessage(message,"user");
+
+  if(current.messages.filter(m=>m.type==="user").length===1){
+    current.title=message.slice(0,35);
+    saveChats();
+    renderHistory();
+  }
+
+  input.value="";
+  busy=true;
+  btn.disabled=true;
+  status.textContent="Smart AI يفكر الآن...";
+
+  try{
+    const response=await fetch(API_BASE,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        action:"chat",
+        message,
+        history:oldHistory
+      })
     });
-    const imageData=await imageResponse.json();
-    if(!imageResponse.ok||!imageData.success||!imageData.image)
-     throw new Error(imageData.details||imageData.error||"تعذر إنشاء الصورة");
-    addImageToChat(imageData.image,current);
-    status.textContent="تم إنشاء الصورة بنجاح ✅";
-   }else{
-    status.textContent="تم الرد بنجاح ✅";
-   }
+
+    const data=await response.json();
+
+    if(!response.ok||!data.success){
+      throw new Error(data.details||data.error||"تعذر الحصول على رد");
+    }
+
+    if(currentId===current.id){
+      addMessage(data.reply,"ai");
+
+      if(isImageRequest(message)){
+        status.textContent="تم الرد. جاري إنشاء الصورة الآن...";
+
+        const imageResponse=await fetch(API_BASE,{
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({
+            action:"image",
+            prompt:message
+          })
+        });
+
+        const imageData=await imageResponse.json();
+
+        if(!imageResponse.ok||!imageData.success||!imageData.image){
+          throw new Error(imageData.details||imageData.error||"تعذر إنشاء الصورة");
+        }
+
+        addImageToChat(imageData.image,current);
+        status.textContent="تم إنشاء الصورة بنجاح ✅";
+
+      }else{
+        status.textContent="تم الرد بنجاح ✅";
+      }
+    }
+
+  }catch(error){
+    if(currentId===current.id){
+      addMessage("حصلت مشكلة في الاتصال: "+error.message,"ai");
+      status.textContent="تعذر الاتصال بالخادم.";
+    }
+
+  }finally{
+    busy=false;
+    btn.disabled=false;
+    input.focus();
   }
- }catch(error){
-  if(currentId===current.id){
-   addMessage("حصلت مشكلة في الاتصال: "+error.message,"ai");
-   status.textContent="تعذر الاتصال بالخادم.";
-  }
- }finally{
-  busy=false;
-  btn.disabled=false;
-  input.focus();
- }
 }
 
 async function generateImage(){
- const prompt=document.getElementById("imagePrompt").value.trim();
- const btn=document.getElementById("imageBtn");
- const status=document.getElementById("imageStatus");
- const img=document.getElementById("resultImage");
- if(!prompt){status.textContent="اكتب وصف الصورة أولاً.";return;}
+  const prompt=document.getElementById("imagePrompt").value.trim();
+  const btn=document.getElementById("imageBtn");
+  const status=document.getElementById("imageStatus");
+  const img=document.getElementById("resultImage");
+  const resultWrap=document.getElementById("imageResultWrap");
 
- btn.disabled=true;
- status.textContent="جاري إنشاء الصورة...";
- img.style.display="none";
+  if(!prompt){
+    status.textContent="اكتب وصف الصورة أولاً.";
+    return;
+  }
 
- try{
-  const response=await fetch(API_BASE,{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({action:"image",prompt})
-  });
-  const data=await response.json();
-  if(!response.ok||!data.success||!data.image)
-   throw new Error(data.details||data.error||"تعذر إنشاء الصورة");
-  img.src=data.image;
-  img.style.display="block";
-  status.textContent="تم إنشاء الصورة بنجاح ✅";
- }catch(error){
-  status.textContent="لم يتم إنشاء الصورة: "+error.message;
- }
- btn.disabled=false;
+  btn.disabled=true;
+  status.textContent="جاري إنشاء الصورة...";
+  resultWrap.style.display="none";
+
+  try{
+    const response=await fetch(API_BASE,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        action:"image",
+        prompt
+      })
+    });
+
+    const data=await response.json();
+
+    if(!response.ok||!data.success||!data.image){
+      throw new Error(data.details||data.error||"تعذر إنشاء الصورة");
+    }
+
+    img.src=data.image;
+    resultWrap.style.display="block";
+    status.textContent="تم إنشاء الصورة بنجاح ✅";
+
+  }catch(error){
+    status.textContent="لم يتم إنشاء الصورة: "+error.message;
+
+  }finally{
+    btn.disabled=false;
+  }
 }
 
 document.getElementById("message").addEventListener("keydown",e=>{
- if(e.key==="Enter"&&!e.shiftKey){
-  e.preventDefault();
-  sendMessage();
- }
+  if(e.key==="Enter"&&!e.shiftKey){
+    e.preventDefault();
+    sendMessage();
+  }
 });
 
 loadChats();
