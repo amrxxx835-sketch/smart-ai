@@ -1,0 +1,170 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<title>Smart AI - مساعدك الذكي</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#f1f5f9;font-family:Arial,sans-serif}
+header{padding:18px 5%;background:#111c2e;border-bottom:1px solid #26344b;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:23px;font-weight:bold;color:#75a7ff}
+header span{font-size:13px;color:#9fb0c8}
+main{max-width:900px;margin:25px auto;padding:0 15px}
+.tabs{display:flex;gap:10px;margin-bottom:18px}
+.tabs button{flex:1;padding:13px;border:1px solid #34445f;border-radius:12px;background:#17243a;color:white;cursor:pointer;font-size:15px}
+.tabs button.active{background:#315fbb;border-color:#5288ed}
+.panel{background:#111c2e;border:1px solid #293953;border-radius:16px;padding:18px}
+#chat{height:430px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:8px}
+.msg{padding:12px 15px;border-radius:13px;max-width:90%;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.user{background:#2855a0;align-self:flex-start}
+.ai{background:#202e43;align-self:flex-end}
+.input-area{display:flex;gap:8px;margin-top:15px}
+textarea{flex:1;min-width:0;resize:vertical;min-height:52px;max-height:130px;padding:14px;border-radius:12px;border:1px solid #40516d;background:#0b1525;color:white;font-size:15px}
+button{font-family:inherit}
+.send{background:#3976e8;color:white;border:0;border-radius:12px;padding:0 20px;cursor:pointer}
+.send:disabled{opacity:.5}
+#imagePanel{display:none}
+#imagePanel textarea{width:100%;min-height:100px}
+#resultImage{display:none;width:100%;max-width:550px;margin:20px auto;border-radius:14px}
+.status{color:#9fb0c8;font-size:13px;margin-top:12px;min-height:20px}
+footer{text-align:center;color:#75849b;padding:25px;font-size:13px}
+@media(max-width:500px){header{padding:15px}.logo{font-size:19px}#chat{height:55vh}.send{padding:0 13px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">✨ Smart AI</div>
+ <span>مساعدك الذكي</span>
+</header>
+
+<main>
+ <div class="tabs">
+  <button id="chatTab" class="active" onclick="showPanel('chat')">💬 الدردشة</button>
+  <button id="imageTab" onclick="showPanel('image')">🎨 توليد الصور</button>
+ </div>
+
+ <section class="panel" id="chatPanel">
+  <div id="chat">
+   <div class="msg ai">أهلاً بك في Smart AI! 👋
+أنا مساعدك الذكي. اسألني عن الدراسة أو البرمجة أو التكنولوجيا أو أي موضوع مفيد.</div>
+  </div>
+  <div class="input-area">
+   <textarea id="message" placeholder="اكتب سؤالك هنا..." rows="2"></textarea>
+   <button class="send" id="sendBtn" onclick="sendMessage()">إرسال</button>
+  </div>
+  <div class="status" id="chatStatus"></div>
+ </section>
+
+ <section class="panel" id="imagePanel">
+  <h3>🎨 إنشاء صورة بالذكاء الاصطناعي</h3>
+  <p>اكتب وصف الصورة التي تريد إنشاءها.</p>
+  <textarea id="imagePrompt" placeholder="مثال: مدينة مستقبلية جميلة وقت الغروب..."></textarea>
+  <button class="send" style="padding:13px 22px;margin-top:12px" id="imageBtn" onclick="generateImage()">إنشاء الصورة</button>
+  <div class="status" id="imageStatus"></div>
+  <img id="resultImage" alt="الصورة التي تم إنشاؤها">
+ </section>
+</main>
+
+<footer>Smart AI © 2026 - مساعدك للتعلم والإبداع</footer>
+
+<script>
+const API_BASE = "https://dry-wildflower-3bf0smart-ai-api.amrxxx835.workers.dev";
+let history = [];
+
+function showPanel(panel){
+ document.getElementById("chatPanel").style.display=panel==="chat"?"block":"none";
+ document.getElementById("imagePanel").style.display=panel==="image"?"block":"none";
+ document.getElementById("chatTab").classList.toggle("active",panel==="chat");
+ document.getElementById("imageTab").classList.toggle("active",panel==="image");
+}
+
+function addMessage(text,type){
+ const chat=document.getElementById("chat");
+ const div=document.createElement("div");
+ div.className="msg "+type;
+ div.textContent=text;
+ chat.appendChild(div);
+ chat.scrollTop=chat.scrollHeight;
+ return div;
+}
+
+async function sendMessage(){
+ const input=document.getElementById("message");
+ const btn=document.getElementById("sendBtn");
+ const status=document.getElementById("chatStatus");
+ const message=input.value.trim();
+ if(!message)return;
+
+ addMessage(message,"user");
+ input.value="";
+ btn.disabled=true;
+ status.textContent="Smart AI يفكر الآن...";
+
+ try{
+  const response=await fetch(API_BASE,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    action:"chat",
+    message:message,
+    history:history
+   })
+  });
+
+  const data=await response.json();
+  if(!response.ok || !data.success) throw new Error(data.error||"تعذر الحصول على رد");
+
+  const reply=data.reply||"لم يصل رد من الخادم.";
+  addMessage(reply,"ai");
+  history.push({role:"user",content:message});
+  history.push({role:"assistant",content:reply});
+  history=history.slice(-20);
+  status.textContent="تم الرد بنجاح ✅";
+ }catch(error){
+  addMessage("حصلت مشكلة في الاتصال: "+error.message,"ai");
+  status.textContent="تأكد أن الخادم يعمل وأن الاتصال بالإنترنت متاح.";
+ }
+ btn.disabled=false;
+ input.focus();
+}
+
+async function generateImage(){
+ const prompt=document.getElementById("imagePrompt").value.trim();
+ const btn=document.getElementById("imageBtn");
+ const status=document.getElementById("imageStatus");
+ const img=document.getElementById("resultImage");
+ if(!prompt){status.textContent="اكتب وصف الصورة أولاً.";return;}
+
+ btn.disabled=true;
+ status.textContent="جاري محاولة إنشاء الصورة... قد يستغرق ذلك بعض الوقت.";
+ img.style.display="none";
+
+ try{
+  const response=await fetch(API_BASE,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({action:"image",message:prompt})
+  });
+  const data=await response.json();
+  if(!response.ok || !data.success || !data.image) throw new Error(data.error||"تعذر إنشاء الصورة");
+  img.src=data.image;
+  img.style.display="block";
+  status.textContent="تم إنشاء الصورة بنجاح ✅";
+ }catch(error){
+  status.textContent="لم يتم إنشاء الصورة: "+error.message;
+ }
+ btn.disabled=false;
+}
+
+document.getElementById("message").addEventListener("keydown",function(e){
+ if(e.key==="Enter"&&!e.shiftKey){
+  e.preventDefault();
+  sendMessage();
+ }
+});
+</script>
+</body>
+</html>
