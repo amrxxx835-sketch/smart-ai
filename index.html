@@ -192,10 +192,10 @@ footer{text-align:center;color:#75849b;padding:25px;font-size:13px}
 
   <section class="panel" id="videoPanel">
     <h3>🎬 إنشاء فيديو بالذكاء الاصطناعي</h3>
-    <p>حوّل وصفك إلى فيديو من 4 مشاهد بصور مولّدة بالذكاء الاصطناعي، مع حركة كاميرا وانتقالات وموسيقى خلفية. لا يستخدم رصيد JSON2Video.</p>
+    <p>حوّل وصفك إلى فيديو من 4 مشاهد بصور مولّدة بالذكاء الاصطناعي، مع حركة كاميرا وانتقالات، وبدون موسيقى خلفية.</p>
     <textarea id="videoPrompt" maxlength="1500" placeholder="مثال: رحلة سينمائية داخل مدينة مستقبلية..."></textarea>
     <button class="send" style="padding:13px 22px;margin-top:12px" id="videoBtn" onclick="generateVideo()">إنشاء الفيديو</button>
-    <div class="status" id="videoStatus">الفيديو حوالي 18 ثانية. يتم إنشاء الصور عبر خدمة الصور الحالية، وقد تنطبق عليها حدود الاستخدام المجاني.</div>
+    <div class="status" id="videoStatus">الفيديو حوالي 18 ثانية، بدون موسيقى أو صوت. يتم إنشاء الصور عبر خدمة الصور الحالية، وقد تنطبق عليها حدود الاستخدام.</div>
     <div class="video-result" id="videoResult">
       <video id="resultVideo" controls playsinline></video>
       <a class="download-video-btn" id="downloadVideo" href="#" target="_blank" rel="noopener">⬇ تحميل الفيديو (WebM)</a>
@@ -646,61 +646,6 @@ function drawKenBurns(ctx, image, progress, alpha = 1) {
   ctx.restore();
 }
 
-function addAmbientMusic(audioContext, destination, duration) {
-  const master = audioContext.createGain();
-  master.gain.setValueAtTime(0.0001, audioContext.currentTime);
-  master.gain.linearRampToValueAtTime(0.20, audioContext.currentTime + 0.8);
-  master.gain.setValueAtTime(0.20, audioContext.currentTime + Math.max(1, duration - 1.2));
-  master.gain.linearRampToValueAtTime(0.0001, audioContext.currentTime + duration);
-  master.connect(destination);
-
-  const startAt = audioContext.currentTime + 0.03;
-  const chordProgression = [
-    [130.81, 164.81, 196.00],
-    [110.00, 130.81, 164.81],
-    [87.31, 110.00, 130.81],
-    [98.00, 123.47, 146.83]
-  ];
-  const chordLength = 4.4;
-
-  for (let voice = 0; voice < 3; voice++) {
-    const oscillator = audioContext.createOscillator();
-    const voiceGain = audioContext.createGain();
-    oscillator.type = "sine";
-    voiceGain.gain.value = 0.055;
-    oscillator.frequency.setValueAtTime(chordProgression[0][voice], startAt);
-
-    chordProgression.forEach((chord, index) => {
-      const changeAt = startAt + index * chordLength;
-      oscillator.frequency.setTargetAtTime(chord[voice], changeAt, 0.55);
-    });
-
-    oscillator.connect(voiceGain);
-    voiceGain.connect(master);
-    oscillator.start(startAt);
-    oscillator.stop(startAt + duration + 0.1);
-  }
-
-  const melody = [392.00, 440.00, 523.25, 440.00, 349.23, 392.00, 440.00, 329.63];
-  for (let time = 0.7, index = 0; time < duration - 0.3; time += 2.2, index++) {
-    const oscillator = audioContext.createOscillator();
-    const noteGain = audioContext.createGain();
-    const noteStart = startAt + time;
-    const noteEnd = Math.min(startAt + duration - 0.05, noteStart + 1.25);
-
-    oscillator.type = "sine";
-    oscillator.frequency.value = melody[index % melody.length];
-    noteGain.gain.setValueAtTime(0.0001, noteStart);
-    noteGain.gain.exponentialRampToValueAtTime(0.018, noteStart + 0.10);
-    noteGain.gain.exponentialRampToValueAtTime(0.0001, noteEnd);
-
-    oscillator.connect(noteGain);
-    noteGain.connect(master);
-    oscillator.start(noteStart);
-    oscillator.stop(noteEnd + 0.02);
-  }
-}
-
 async function generateVideo(){
   const prompt = document.getElementById("videoPrompt").value.trim();
   const btn = document.getElementById("videoBtn");
@@ -720,8 +665,8 @@ async function generateVideo(){
   }
 
   const mimeType = [
-    "video/webm;codecs=vp9,opus",
-    "video/webm;codecs=vp8,opus",
+    "video/webm;codecs=vp9",
+    "video/webm;codecs=vp8",
     "video/webm"
   ].find(type => MediaRecorder.isTypeSupported(type));
 
@@ -737,23 +682,9 @@ async function generateVideo(){
   video.load();
   status.textContent = "جاري تجهيز مشاهد الفيديو...";
 
-  let audioContext = null;
   let mediaStream = null;
 
   try {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (AudioContextClass) {
-      try {
-        audioContext = new AudioContextClass();
-        await audioContext.resume();
-      } catch (audioError) {
-        if (audioContext) {
-          try { await audioContext.close(); } catch (_) {}
-        }
-        audioContext = null;
-      }
-    }
-
     const sceneDirections = [
       "Opening wide establishing shot. Show the main location and the complete setting. Cinematic composition, natural realistic light.",
       "Medium cinematic shot. Move closer to the main subject and show meaningful details. Keep the same character, objects, colors and visual identity.",
@@ -818,19 +749,10 @@ async function generateVideo(){
     const videoStream = canvas.captureStream(frameRate);
     mediaStream = videoStream;
 
-    if (audioContext) {
-      const audioDestination = audioContext.createMediaStreamDestination();
-      addAmbientMusic(audioContext, audioDestination, totalDuration);
-      audioDestination.stream.getAudioTracks().forEach(track => {
-        mediaStream.addTrack(track);
-      });
-    }
-
     const chunks = [];
     const recorder = new MediaRecorder(mediaStream, {
       mimeType,
-      videoBitsPerSecond: 1800000,
-      audioBitsPerSecond: 96000
+      videoBitsPerSecond: 1800000
     });
 
     const recordingFinished = new Promise((resolve, reject) => {
@@ -883,7 +805,7 @@ async function generateVideo(){
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
 
-    status.textContent = "جاري تسجيل الفيديو وإضافة الموسيقى الخلفية...";
+    status.textContent = "جاري تسجيل الفيديو بدون موسيقى...";
     recorder.start(500);
 
     await new Promise((resolve, reject) => {
@@ -928,9 +850,7 @@ async function generateVideo(){
     download.textContent = "⬇ تحميل الفيديو (WebM)";
     result.style.display = "block";
 
-    status.textContent = audioContext
-      ? "تم إنشاء الفيديو بنجاح مع حركة الكاميرا والانتقالات والموسيقى ✅"
-      : "تم إنشاء الفيديو بنجاح مع حركة الكاميرا والانتقالات. لم تتوفر الموسيقى في هذا المتصفح.";
+    status.textContent = "تم إنشاء الفيديو بنجاح بدون موسيقى أو صوت ✅";
 
     try {
       video.currentTime = 0;
@@ -941,9 +861,6 @@ async function generateVideo(){
   } finally {
     if (mediaStream) {
       mediaStream.getTracks().forEach(track => track.stop());
-    }
-    if (audioContext && audioContext.state !== "closed") {
-      try { await audioContext.close(); } catch (_) {}
     }
     btn.disabled = false;
   }
