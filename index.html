@@ -97,7 +97,15 @@ footer{text-align:center;color:#75849b;padding:25px;font-size:13px}
 .user-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .user-bar span{color:#cbd5e1;font-size:13px}
 .user-bar button{padding:8px 12px;border:1px solid #40516d;border-radius:9px;background:#17243a;color:white}
-@media(max-width:650px){.auth-wrap{margin:22px auto}.auth-card{padding:19px}}
+.support-form{display:grid;gap:13px;max-width:680px}
+.support-form label{display:grid;gap:7px;color:#d9e4f5;font-size:14px}
+.support-form input,.support-form select,.support-form textarea{width:100%;padding:12px;border:1px solid #40516d;border-radius:10px;background:#0b1525;color:white;font:inherit}
+.support-form textarea{min-height:140px;resize:vertical}
+.support-note{color:#9fb0c8;font-size:13px;line-height:1.7}
+.support-status{min-height:24px;color:#86efac;font-size:14px}
+.support-submit{justify-self:start;padding:12px 20px;border:0;border-radius:10px;background:#3976e8;color:white}
+.support-submit:disabled{opacity:.55;cursor:wait}
+@media(max-width:650px){.auth-wrap{margin:22px auto}.auth-card{padding:19px}.support-submit{width:100%}}
 </style>
 </head>
 
@@ -140,6 +148,7 @@ footer{text-align:center;color:#75849b;padding:25px;font-size:13px}
   <button class="action" onclick="showPanel('chat')">الدردشة</button>
   <button class="action" onclick="showPanel('image')">🎨 توليد الصور</button>
   <button class="action" onclick="showPanel('video')">🎬 توليد الفيديوهات</button>
+  <button class="action" onclick="showPanel('support')">🛟 الدعم الفني</button>
   <h3>📚 السجل</h3>
   <div id="historyList"></div>
   <button class="action" onclick="clearAll()">مسح كل المحادثات</button>
@@ -150,6 +159,7 @@ footer{text-align:center;color:#75849b;padding:25px;font-size:13px}
     <button id="chatTab" class="active" onclick="showPanel('chat')">💬 الدردشة</button>
     <button id="imageTab" onclick="showPanel('image')">🎨 توليد الصور</button>
     <button id="videoTab" onclick="showPanel('video')">🎬 الفيديو</button>
+    <button id="supportTab" onclick="showPanel('support')">🛟 الدعم</button>
   </div>
 
   <section class="panel" id="chatPanel">
@@ -190,6 +200,36 @@ footer{text-align:center;color:#75849b;padding:25px;font-size:13px}
       <video id="resultVideo" controls playsinline></video>
       <a class="download-video-btn" id="downloadVideo" href="#" target="_blank" rel="noopener">⬇ فتح / تحميل الفيديو</a>
     </div>
+  </section>
+
+  <section class="panel" id="supportPanel" style="display:none">
+    <h3>🛟 الدعم الفني - Smart AI</h3>
+    <p class="support-note">واجهتك مشكلة؟ اكتب تفاصيلها وسيرسلها الموقع إلى فريق الدعم. لا تكتب كلمة مرورك أو مفاتيح API أو أي بيانات سرية في البلاغ.</p>
+    <form class="support-form" id="supportForm">
+      <label>نوع المشكلة
+        <select name="category" required>
+          <option value="">اختر نوع المشكلة</option>
+          <option value="تسجيل الدخول والحسابات">تسجيل الدخول والحسابات</option>
+          <option value="الدردشة الذكية">الدردشة الذكية</option>
+          <option value="توليد الصور">توليد الصور</option>
+          <option value="توليد الفيديو">توليد الفيديو</option>
+          <option value="مشكلة أخرى">مشكلة أخرى</option>
+        </select>
+      </label>
+      <label>عنوان المشكلة
+        <input name="subject" type="text" maxlength="120" required placeholder="مثال: لا أستطيع تسجيل الدخول">
+      </label>
+      <label>بريدك الإلكتروني للرد عليك (اختياري)
+        <input name="email" type="email" maxlength="160" placeholder="name@example.com">
+      </label>
+      <label>تفاصيل المشكلة
+        <textarea name="message" maxlength="3000" required placeholder="اشرح ما حدث، وما الخطوة التي كنت تقوم بها..."></textarea>
+      </label>
+      <input type="text" name="_honey" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+      <button class="support-submit" id="supportSubmitBtn" type="submit">إرسال البلاغ</button>
+    </form>
+    <div class="support-status" id="supportStatus" role="status" aria-live="polite"></div>
+    <p class="support-note">تنبيه: في أول إرسال، قد تحتاج إلى تأكيد تفعيل النموذج من رسالة تصل إلى بريد الدعم قبل وصول البلاغات بشكل منتظم.</p>
   </section>
 </div>
 
@@ -384,10 +424,12 @@ function showPanel(panel){
   document.getElementById("chatPanel").style.display=panel==="chat"?"block":"none";
   document.getElementById("imagePanel").style.display=panel==="image"?"block":"none";
   document.getElementById("videoPanel").style.display=panel==="video"?"block":"none";
+  document.getElementById("supportPanel").style.display=panel==="support"?"block":"none";
 
   document.getElementById("chatTab").classList.toggle("active",panel==="chat");
   document.getElementById("imageTab").classList.toggle("active",panel==="image");
   document.getElementById("videoTab").classList.toggle("active",panel==="video");
+  document.getElementById("supportTab").classList.toggle("active",panel==="support");
 }
 
 function isImageRequest(text){
@@ -542,6 +584,63 @@ async function sendMessage(){
   }
 }
 
+
+const supportForm = document.getElementById("supportForm");
+const supportSubmitBtn = document.getElementById("supportSubmitBtn");
+const supportStatus = document.getElementById("supportStatus");
+
+supportForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  if (!supportForm.reportValidity()) return;
+
+  const formData = new FormData(supportForm);
+  const report = Object.fromEntries(formData.entries());
+
+  if (report._honey) return;
+
+  supportSubmitBtn.disabled = true;
+  supportSubmitBtn.textContent = "جاري إرسال البلاغ...";
+  supportStatus.textContent = "جاري إرسال البلاغ إلى فريق الدعم...";
+  supportStatus.style.color = "#9fb0c8";
+
+  try {
+    const response = await fetch("https://formsubmit.co/ajax/amrxxx835@gmail.com", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      body: JSON.stringify({
+        name: "بلاغ دعم Smart AI",
+        email: report.email || "",
+        category: report.category,
+        subject: report.subject,
+        message: report.message,
+        _subject: "بلاغ دعم فني جديد - Smart AI",
+        _replyto: report.email || "",
+        _template: "table",
+        _honey: report._honey || ""
+      })
+    });
+
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok || result.success === false) {
+      throw new Error(result.message || result.error || "تعذر إرسال البلاغ. حاول مرة أخرى.");
+    }
+
+    supportStatus.textContent = "تم إرسال طلب البلاغ. إذا كانت هذه أول مرة، افتح بريد الدعم واضغط رابط تأكيد FormSubmit حتى يبدأ وصول البلاغات.";
+    supportStatus.style.color = "#86efac";
+    supportForm.reset();
+  } catch (error) {
+    supportStatus.textContent = "لم يتم إرسال البلاغ: " + error.message;
+    supportStatus.style.color = "#fbbf24";
+  } finally {
+    supportSubmitBtn.disabled = false;
+    supportSubmitBtn.textContent = "إرسال البلاغ";
+  }
+});
 
 async function generateVideo(){
   const prompt=document.getElementById("videoPrompt").value.trim();
