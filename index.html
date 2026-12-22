@@ -746,7 +746,16 @@ async function generateVideo(){
     const totalDuration = sceneStep * (images.length - 1) + sceneDuration;
     const frameRate = 24;
 
-    const videoStream = canvas.captureStream(frameRate);
+    // Capture one frame at a time so the browser records the full sequence.
+    let videoStream = canvas.captureStream(0);
+    let videoTrack = videoStream.getVideoTracks()[0];
+
+    if (!videoTrack || typeof videoTrack.requestFrame !== "function") {
+      videoStream.getTracks().forEach(track => track.stop());
+      videoStream = canvas.captureStream(frameRate);
+      videoTrack = videoStream.getVideoTracks()[0];
+    }
+
     mediaStream = videoStream;
 
     const chunks = [];
@@ -810,26 +819,56 @@ async function generateVideo(){
 
     await new Promise((resolve, reject) => {
       const startedAt = performance.now();
+      const totalFrames = Math.ceil(totalDuration * frameRate);
+      let frameNumber = 0;
 
-      function animate(now) {
+      function renderNextFrame() {
         try {
-          const elapsed = (now - startedAt) / 1000;
+          const elapsed = Math.min(
+            totalDuration,
+            frameNumber / frameRate
+          );
+
           drawFrame(elapsed);
 
-          if (elapsed >= totalDuration) {
-            if (recorder.state !== "inactive") recorder.stop();
-            resolve();
+          // Explicitly request each canvas frame where supported.
+          if (videoTrack && typeof videoTrack.requestFrame === "function") {
+            videoTrack.requestFrame();
+          }
+
+          frameNumber++;
+
+          if (frameNumber >= totalFrames) {
+            // Hold the final frame briefly so it is safely included.
+            drawFrame(totalDuration);
+
+            if (videoTrack && typeof videoTrack.requestFrame === "function") {
+              videoTrack.requestFrame();
+            }
+
+            setTimeout(() => {
+              if (recorder.state !== "inactive") recorder.stop();
+              resolve();
+            }, Math.ceil(1000 / frameRate));
+
             return;
           }
 
-          requestAnimationFrame(animate);
+          const nextFrameAt =
+            startedAt + (frameNumber * 1000) / frameRate;
+
+          setTimeout(
+            renderNextFrame,
+            Math.max(0, nextFrameAt - performance.now())
+          );
+
         } catch (error) {
           if (recorder.state !== "inactive") recorder.stop();
           reject(error);
         }
       }
 
-      requestAnimationFrame(animate);
+      renderNextFrame();
     });
 
     const blob = await recordingFinished;
@@ -850,7 +889,10 @@ async function generateVideo(){
     download.textContent = "⬇ تحميل الفيديو (WebM)";
     result.style.display = "block";
 
-    status.textContent = "تم إنشاء الفيديو بنجاح بدون موسيقى أو صوت ✅";
+    status.textContent =
+      "تم إنشاء الفيديو بنجاح! المدة المستهدفة حوالي " +
+      Math.round(totalDuration) +
+      " ثانية، بدون موسيقى أو صوت ✅";
 
     try {
       video.currentTime = 0;
