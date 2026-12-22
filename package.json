@@ -1,0 +1,47 @@
+{
+  "name": "smart-ai-desktop",
+  "version": "1.0.0",
+  "description": "Smart AI desktop application for Windows",
+  "private": true,
+  "main": "desktop/main.cjs",
+  "author": "Smart AI",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "appId": "com.smartai.desktop",
+    "productName": "Smart AI",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "desktop/**/*",
+      "package.json"
+    ],
+    "artifactName": "Smart-AI-Setup-${version}-${arch}.${ext}",
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Smart AI",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}
