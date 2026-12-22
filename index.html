@@ -125,6 +125,7 @@ footer{text-align:center;color:#75849b;padding:25px;font-size:13px}
     </form>
     <button class="auth-link" id="forgotPasswordBtn" type="button">نسيت كلمة المرور؟</button>
     <button class="auth-button google" id="googleSignInBtn" type="button">🌐 المتابعة باستخدام Google</button>
+    <button class="auth-button" id="guestSignInBtn" type="button" style="background:#26364f">المتابعة بلا تسجيل</button>
     <button class="auth-link" id="toggleAuthModeBtn" type="button">إنشاء حساب جديد</button>
     <div class="auth-message" id="authMessage" role="status" aria-live="polite"></div>
   </div>
@@ -703,11 +704,13 @@ const authMessage = document.getElementById("authMessage");
 const toggleAuthModeBtn = document.getElementById("toggleAuthModeBtn");
 const forgotPasswordBtn = document.getElementById("forgotPasswordBtn");
 const googleSignInBtn = document.getElementById("googleSignInBtn");
+const guestSignInBtn = document.getElementById("guestSignInBtn");
 const userBar = document.getElementById("userBar");
 const userEmail = document.getElementById("userEmail");
 const logoutBtn = document.getElementById("logoutBtn");
 
 let isSignUp = false;
+let guestMode = false;
 
 function showAuthMessage(message, isError = true) {
   authMessage.textContent = message;
@@ -803,7 +806,27 @@ forgotPasswordBtn.addEventListener("click", async () => {
   }
 });
 
+guestSignInBtn.addEventListener("click", () => {
+  guestMode = true;
+  authWrap.style.display = "none";
+  appMain.style.display = "block";
+  userBar.style.display = "flex";
+  userEmail.textContent = "تستخدم Smart AI كزائر";
+  logoutBtn.textContent = "تسجيل الدخول";
+  window.setAccountStorage("guest");
+});
+
 logoutBtn.addEventListener("click", async () => {
+  if (guestMode) {
+    guestMode = false;
+    authWrap.style.display = "block";
+    appMain.style.display = "none";
+    userBar.style.display = "none";
+    logoutBtn.textContent = "تسجيل الخروج";
+    showAuthMessage("سجّل الدخول أو أنشئ حسابًا للمتابعة.", false);
+    return;
+  }
+
   logoutBtn.disabled = true;
   try {
     await signOut(auth);
@@ -816,16 +839,25 @@ logoutBtn.addEventListener("click", async () => {
 
 onAuthStateChanged(auth, (user) => {
   if (user) {
+    guestMode = false;
     authWrap.style.display = "none";
     appMain.style.display = "block";
     userBar.style.display = "flex";
     userEmail.textContent = user.displayName || user.email || "حساب Smart AI";
+    logoutBtn.textContent = "تسجيل الخروج";
     window.setAccountStorage(user.uid);
+  } else if (guestMode) {
+    authWrap.style.display = "none";
+    appMain.style.display = "block";
+    userBar.style.display = "flex";
+    userEmail.textContent = "تستخدم Smart AI كزائر";
+    logoutBtn.textContent = "تسجيل الدخول";
   } else {
     authWrap.style.display = "block";
     appMain.style.display = "none";
     userBar.style.display = "none";
     userEmail.textContent = "";
+    logoutBtn.textContent = "تسجيل الخروج";
     showAuthMessage("سجّل الدخول أو أنشئ حسابًا للمتابعة.", false);
   }
 });
