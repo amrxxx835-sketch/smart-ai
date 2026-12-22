@@ -80,16 +80,57 @@ footer{text-align:center;color:#75849b;padding:25px;font-size:13px}
   .logo{font-size:19px}
   .send{padding:0 13px}
 }
+
+.auth-wrap{max-width:460px;margin:36px auto;padding:0 15px}
+.auth-card{background:#111c2e;border:1px solid #293953;border-radius:18px;padding:24px;box-shadow:0 14px 36px #0003}
+.auth-card h2{margin:0 0 8px;text-align:center}
+.auth-subtitle{color:#9fb0c8;text-align:center;margin:0 0 22px;font-size:14px;line-height:1.7}
+.auth-field{display:block;margin:13px 0}
+.auth-field span{display:block;margin-bottom:7px;font-size:14px;color:#d9e4f5}
+.auth-field input{width:100%;padding:13px;border-radius:10px;border:1px solid #40516d;background:#0b1525;color:white;font-size:15px;outline:none}
+.auth-field input:focus{border-color:#5288ed}
+.auth-button{width:100%;padding:13px;border:0;border-radius:10px;background:#315fbb;color:white;font-size:15px;margin-top:10px}
+.auth-button.google{background:#f8fafc;color:#172033}
+.auth-button:disabled{opacity:.55;cursor:wait}
+.auth-link{display:block;margin:13px auto 0;background:none;border:0;color:#8fb5ff;font-size:14px}
+.auth-message{min-height:22px;margin-top:13px;text-align:center;color:#fbbf24;font-size:13px;line-height:1.6}
+.user-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.user-bar span{color:#cbd5e1;font-size:13px}
+.user-bar button{padding:8px 12px;border:1px solid #40516d;border-radius:9px;background:#17243a;color:white}
+@media(max-width:650px){.auth-wrap{margin:22px auto}.auth-card{padding:19px}}
 </style>
 </head>
 
 <body>
 <header>
   <div class="logo">✨ Smart AI</div>
-  <span>مساعدك الذكي</span>
+  <div id="userBar" class="user-bar" style="display:none">
+    <span id="userEmail"></span>
+    <button id="logoutBtn" type="button">تسجيل الخروج</button>
+  </div>
 </header>
 
-<main>
+<section class="auth-wrap" id="authWrap" style="display:none">
+  <div class="auth-card">
+    <h2 id="authTitle">تسجيل الدخول إلى Smart AI</h2>
+    <p class="auth-subtitle">سجّل الدخول بالبريد الإلكتروني أو حساب Google للمتابعة.</p>
+    <form id="authForm">
+      <label class="auth-field"><span>البريد الإلكتروني</span>
+        <input id="authEmail" type="email" autocomplete="email" required placeholder="name@example.com">
+      </label>
+      <label class="auth-field"><span>كلمة المرور</span>
+        <input id="authPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="6 أحرف على الأقل">
+      </label>
+      <button class="auth-button" id="authSubmitBtn" type="submit">تسجيل الدخول</button>
+    </form>
+    <button class="auth-link" id="forgotPasswordBtn" type="button">نسيت كلمة المرور؟</button>
+    <button class="auth-button google" id="googleSignInBtn" type="button">🌐 المتابعة باستخدام Google</button>
+    <button class="auth-link" id="toggleAuthModeBtn" type="button">إنشاء حساب جديد</button>
+    <div class="auth-message" id="authMessage" role="status" aria-live="polite"></div>
+  </div>
+</section>
+
+<main id="appMain" style="display:none">
 <div class="layout">
 
 <aside class="sidebar">
@@ -158,7 +199,7 @@ footer{text-align:center;color:#75849b;padding:25px;font-size:13px}
 
 <script>
 const API_BASE="https://dry-wildflower-3bf0smart-ai-api.amrxxx835.workers.dev";
-const STORAGE_KEY="smart_ai_chats_v1";
+let STORAGE_KEY=null;
 
 let chats=[];
 let currentId=null;
@@ -166,6 +207,7 @@ let history=[];
 let busy=false;
 
 function saveChats(){
+  if(!STORAGE_KEY)return;
   try{
     localStorage.setItem(STORAGE_KEY,JSON.stringify(chats));
   }catch(e){
@@ -174,6 +216,7 @@ function saveChats(){
 }
 
 function loadChats(){
+  if(!STORAGE_KEY)return;
   try{
     chats=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");
   }catch(e){
@@ -320,13 +363,21 @@ function deleteChat(id){
 }
 
 function clearAll(){
-  if(!confirm("هل تريد حذف جميع المحادثات المحفوظة؟"))return;
+  if(!confirm("هل تريد حذف جميع المحادثات المحفوظة لهذا الحساب من هذا الجهاز؟"))return;
 
   chats=[];
   currentId=null;
-  localStorage.removeItem(STORAGE_KEY);
+  if(STORAGE_KEY)localStorage.removeItem(STORAGE_KEY);
   newChat();
 }
+
+window.setAccountStorage=function(uid){
+  STORAGE_KEY="smart_ai_chats_v1_"+uid;
+  chats=[];
+  currentId=null;
+  history=[];
+  loadChats();
+};
 
 function showPanel(panel){
   document.getElementById("chatPanel").style.display=panel==="chat"?"block":"none";
@@ -617,7 +668,167 @@ document.getElementById("message").addEventListener("keydown",e=>{
   }
 });
 
-loadChats();
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
+  signInWithEmailAndPassword, sendPasswordResetEmail, signOut,
+  GoogleAuthProvider, signInWithPopup
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAq3DZfiP1Uu7fwMN_3mMpTPRDaKyKl-tM",
+  authDomain: "smart-ai-e41e0.firebaseapp.com",
+  projectId: "smart-ai-e41e0",
+  storageBucket: "smart-ai-e41e0.firebasestorage.app",
+  messagingSenderId: "202952277638",
+  appId: "1:202952277638:web:6716be2447be75fd969b07"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+auth.languageCode = "ar";
+const googleProvider = new GoogleAuthProvider();
+
+const authWrap = document.getElementById("authWrap");
+const appMain = document.getElementById("appMain");
+const authForm = document.getElementById("authForm");
+const authEmail = document.getElementById("authEmail");
+const authPassword = document.getElementById("authPassword");
+const authTitle = document.getElementById("authTitle");
+const authSubmitBtn = document.getElementById("authSubmitBtn");
+const authMessage = document.getElementById("authMessage");
+const toggleAuthModeBtn = document.getElementById("toggleAuthModeBtn");
+const forgotPasswordBtn = document.getElementById("forgotPasswordBtn");
+const googleSignInBtn = document.getElementById("googleSignInBtn");
+const userBar = document.getElementById("userBar");
+const userEmail = document.getElementById("userEmail");
+const logoutBtn = document.getElementById("logoutBtn");
+
+let isSignUp = false;
+
+function showAuthMessage(message, isError = true) {
+  authMessage.textContent = message;
+  authMessage.style.color = isError ? "#fbbf24" : "#86efac";
+}
+
+function friendlyAuthError(error) {
+  const messages = {
+    "auth/invalid-email": "البريد الإلكتروني غير صحيح.",
+    "auth/user-not-found": "لا يوجد حساب بهذا البريد. أنشئ حسابًا جديدًا أولًا.",
+    "auth/wrong-password": "كلمة المرور غير صحيحة.",
+    "auth/invalid-credential": "بيانات الدخول غير صحيحة. راجع البريد وكلمة المرور.",
+    "auth/email-already-in-use": "هذا البريد مسجل بالفعل. سجّل الدخول بدلًا من إنشاء حساب جديد.",
+    "auth/weak-password": "كلمة المرور ضعيفة. استخدم 6 أحرف على الأقل.",
+    "auth/popup-closed-by-user": "أُغلقت نافذة Google قبل إكمال تسجيل الدخول.",
+    "auth/popup-blocked": "المتصفح منع نافذة Google. اسمح بالنوافذ المنبثقة لهذا الموقع ثم حاول مجددًا.",
+    "auth/unauthorized-domain": "نطاق الموقع غير مُضاف إلى Authorized domains في Firebase.",
+    "auth/operation-not-allowed": "طريقة تسجيل الدخول غير مفعّلة في إعدادات Firebase.",
+    "auth/network-request-failed": "تعذر الاتصال بالإنترنت. تحقق من الاتصال ثم حاول مجددًا.",
+    "auth/too-many-requests": "محاولات كثيرة خلال وقت قصير. حاول لاحقًا."
+  };
+  return messages[error.code] || "تعذر إكمال العملية. (" + (error.code || "unknown") + ")";
+}
+
+function setAuthMode(signUp) {
+  isSignUp = signUp;
+  authTitle.textContent = signUp ? "إنشاء حساب جديد" : "تسجيل الدخول إلى Smart AI";
+  authSubmitBtn.textContent = signUp ? "إنشاء الحساب" : "تسجيل الدخول";
+  toggleAuthModeBtn.textContent = signUp
+    ? "لديك حساب بالفعل؟ تسجيل الدخول"
+    : "إنشاء حساب جديد";
+  authPassword.autocomplete = signUp ? "new-password" : "current-password";
+  forgotPasswordBtn.style.display = signUp ? "none" : "block";
+  showAuthMessage("");
+}
+
+toggleAuthModeBtn.addEventListener("click", () => setAuthMode(!isSignUp));
+
+authForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const email = authEmail.value.trim();
+  const password = authPassword.value;
+  if (!email || !password) {
+    showAuthMessage("اكتب البريد الإلكتروني وكلمة المرور.");
+    return;
+  }
+  if (password.length < 6) {
+    showAuthMessage("كلمة المرور لازم تكون 6 أحرف على الأقل.");
+    return;
+  }
+  authSubmitBtn.disabled = true;
+  showAuthMessage(isSignUp ? "جاري إنشاء الحساب..." : "جاري تسجيل الدخول...", false);
+  try {
+    if (isSignUp) {
+      await createUserWithEmailAndPassword(auth, email, password);
+    } else {
+      await signInWithEmailAndPassword(auth, email, password);
+    }
+  } catch (error) {
+    showAuthMessage(friendlyAuthError(error));
+  } finally {
+    authSubmitBtn.disabled = false;
+  }
+});
+
+googleSignInBtn.addEventListener("click", async () => {
+  googleSignInBtn.disabled = true;
+  showAuthMessage("جاري فتح تسجيل الدخول باستخدام Google...", false);
+  try {
+    await signInWithPopup(auth, googleProvider);
+  } catch (error) {
+    showAuthMessage(friendlyAuthError(error));
+  } finally {
+    googleSignInBtn.disabled = false;
+  }
+});
+
+forgotPasswordBtn.addEventListener("click", async () => {
+  const email = authEmail.value.trim();
+  if (!email) {
+    showAuthMessage("اكتب بريدك الإلكتروني أولًا، ثم اضغط نسيت كلمة المرور.");
+    authEmail.focus();
+    return;
+  }
+  forgotPasswordBtn.disabled = true;
+  try {
+    await sendPasswordResetEmail(auth, email);
+    showAuthMessage("لو كان البريد مسجلًا، هيوصلك رابط لإعادة تعيين كلمة المرور. راجع صندوق الوارد والرسائل غير المرغوب فيها.", false);
+  } catch (error) {
+    showAuthMessage(friendlyAuthError(error));
+  } finally {
+    forgotPasswordBtn.disabled = false;
+  }
+});
+
+logoutBtn.addEventListener("click", async () => {
+  logoutBtn.disabled = true;
+  try {
+    await signOut(auth);
+  } catch (error) {
+    alert(friendlyAuthError(error));
+  } finally {
+    logoutBtn.disabled = false;
+  }
+});
+
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    authWrap.style.display = "none";
+    appMain.style.display = "block";
+    userBar.style.display = "flex";
+    userEmail.textContent = user.displayName || user.email || "حساب Smart AI";
+    window.setAccountStorage(user.uid);
+  } else {
+    authWrap.style.display = "block";
+    appMain.style.display = "none";
+    userBar.style.display = "none";
+    userEmail.textContent = "";
+    showAuthMessage("سجّل الدخول أو أنشئ حسابًا للمتابعة.", false);
+  }
+});
 </script>
 </body>
 </html>
