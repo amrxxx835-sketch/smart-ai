@@ -192,13 +192,13 @@ footer{text-align:center;color:#75849b;padding:25px;font-size:13px}
 
   <section class="panel" id="videoPanel">
     <h3>🎬 إنشاء فيديو بالذكاء الاصطناعي</h3>
-    <p>اكتب موضوع الفيديو، وسيحوّله Smart AI إلى مشاهد نصية متحركة.</p>
-    <textarea id="videoPrompt" maxlength="1500" placeholder="مثال: نصائح للمذاكرة وتنظيم الوقت..."></textarea>
+    <p>حوّل وصفك إلى فيديو من 4 مشاهد بصور مولّدة بالذكاء الاصطناعي، مع حركة كاميرا وانتقالات وموسيقى خلفية. لا يستخدم رصيد JSON2Video.</p>
+    <textarea id="videoPrompt" maxlength="1500" placeholder="مثال: رحلة سينمائية داخل مدينة مستقبلية..."></textarea>
     <button class="send" style="padding:13px 22px;margin-top:12px" id="videoBtn" onclick="generateVideo()">إنشاء الفيديو</button>
-    <div class="status" id="videoStatus">مدة الفيديو تصل إلى 60 ثانية. إنشاء الفيديو يستهلك من رصيد JSON2Video المجاني.</div>
+    <div class="status" id="videoStatus">الفيديو حوالي 18 ثانية. يتم إنشاء الصور عبر خدمة الصور الحالية، وقد تنطبق عليها حدود الاستخدام المجاني.</div>
     <div class="video-result" id="videoResult">
       <video id="resultVideo" controls playsinline></video>
-      <a class="download-video-btn" id="downloadVideo" href="#" target="_blank" rel="noopener">⬇ فتح / تحميل الفيديو</a>
+      <a class="download-video-btn" id="downloadVideo" href="#" target="_blank" rel="noopener">⬇ تحميل الفيديو (WebM)</a>
     </div>
   </section>
 
@@ -627,78 +627,325 @@ supportForm.addEventListener("submit", (event) => {
     "فتحنا لك رسالة جاهزة في Gmail. راجع التفاصيل واضغط «إرسال» لإرسال البلاغ.";
   supportStatus.style.color = "#86efac";
 });
-async function generateVideo(){
-  const prompt=document.getElementById("videoPrompt").value.trim();
-  const btn=document.getElementById("videoBtn");
-  const status=document.getElementById("videoStatus");
-  const result=document.getElementById("videoResult");
-  const video=document.getElementById("resultVideo");
-  const download=document.getElementById("downloadVideo");
+function drawKenBurns(ctx, image, progress, alpha = 1) {
+  const width = ctx.canvas.width;
+  const height = ctx.canvas.height;
+  const coverScale = Math.max(width / image.width, height / image.height);
+  const zoom = 1.035 + 0.075 * Math.min(1, Math.max(0, progress));
+  const drawWidth = image.width * coverScale * zoom;
+  const drawHeight = image.height * coverScale * zoom;
+  const extraX = Math.max(0, drawWidth - width);
+  const extraY = Math.max(0, drawHeight - height);
+  const drift = (Math.min(1, Math.max(0, progress)) - 0.5) * 0.16;
+  const x = -extraX * (0.5 + drift);
+  const y = -extraY * (0.5 - drift * 0.45);
 
-  if(!prompt){
-    status.textContent="اكتب وصف الفيديو أولاً.";
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(image, x, y, drawWidth, drawHeight);
+  ctx.restore();
+}
+
+function addAmbientMusic(audioContext, destination, duration) {
+  const master = audioContext.createGain();
+  master.gain.setValueAtTime(0.0001, audioContext.currentTime);
+  master.gain.linearRampToValueAtTime(0.20, audioContext.currentTime + 0.8);
+  master.gain.setValueAtTime(0.20, audioContext.currentTime + Math.max(1, duration - 1.2));
+  master.gain.linearRampToValueAtTime(0.0001, audioContext.currentTime + duration);
+  master.connect(destination);
+
+  const startAt = audioContext.currentTime + 0.03;
+  const chordProgression = [
+    [130.81, 164.81, 196.00],
+    [110.00, 130.81, 164.81],
+    [87.31, 110.00, 130.81],
+    [98.00, 123.47, 146.83]
+  ];
+  const chordLength = 4.4;
+
+  for (let voice = 0; voice < 3; voice++) {
+    const oscillator = audioContext.createOscillator();
+    const voiceGain = audioContext.createGain();
+    oscillator.type = "sine";
+    voiceGain.gain.value = 0.055;
+    oscillator.frequency.setValueAtTime(chordProgression[0][voice], startAt);
+
+    chordProgression.forEach((chord, index) => {
+      const changeAt = startAt + index * chordLength;
+      oscillator.frequency.setTargetAtTime(chord[voice], changeAt, 0.55);
+    });
+
+    oscillator.connect(voiceGain);
+    voiceGain.connect(master);
+    oscillator.start(startAt);
+    oscillator.stop(startAt + duration + 0.1);
+  }
+
+  const melody = [392.00, 440.00, 523.25, 440.00, 349.23, 392.00, 440.00, 329.63];
+  for (let time = 0.7, index = 0; time < duration - 0.3; time += 2.2, index++) {
+    const oscillator = audioContext.createOscillator();
+    const noteGain = audioContext.createGain();
+    const noteStart = startAt + time;
+    const noteEnd = Math.min(startAt + duration - 0.05, noteStart + 1.25);
+
+    oscillator.type = "sine";
+    oscillator.frequency.value = melody[index % melody.length];
+    noteGain.gain.setValueAtTime(0.0001, noteStart);
+    noteGain.gain.exponentialRampToValueAtTime(0.018, noteStart + 0.10);
+    noteGain.gain.exponentialRampToValueAtTime(0.0001, noteEnd);
+
+    oscillator.connect(noteGain);
+    noteGain.connect(master);
+    oscillator.start(noteStart);
+    oscillator.stop(noteEnd + 0.02);
+  }
+}
+
+async function generateVideo(){
+  const prompt = document.getElementById("videoPrompt").value.trim();
+  const btn = document.getElementById("videoBtn");
+  const status = document.getElementById("videoStatus");
+  const result = document.getElementById("videoResult");
+  const video = document.getElementById("resultVideo");
+  const download = document.getElementById("downloadVideo");
+
+  if (!prompt) {
+    status.textContent = "اكتب وصف الفيديو أولاً.";
     return;
   }
 
-  btn.disabled=true;
-  result.style.display="none";
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+    status.textContent = "متصفحك لا يدعم إنشاء الفيديو محليًا. جرّب Google Chrome أو Microsoft Edge على الكمبيوتر.";
+    return;
+  }
+
+  const mimeType = [
+    "video/webm;codecs=vp9,opus",
+    "video/webm;codecs=vp8,opus",
+    "video/webm"
+  ].find(type => MediaRecorder.isTypeSupported(type));
+
+  if (!mimeType) {
+    status.textContent = "متصفحك لا يدعم صيغة تسجيل الفيديو المطلوبة. جرّب تحديث Chrome أو Edge.";
+    return;
+  }
+
+  btn.disabled = true;
+  result.style.display = "none";
+  video.pause();
   video.removeAttribute("src");
   video.load();
-  status.textContent="جاري إرسال طلب إنشاء الفيديو...";
+  status.textContent = "جاري تجهيز مشاهد الفيديو...";
 
-  try{
-    const createResponse=await fetch(API_BASE,{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({action:"video_create",prompt})
-    });
-    const createData=await createResponse.json();
+  let audioContext = null;
+  let mediaStream = null;
 
-    if(!createResponse.ok||!createData.success||!createData.project){
-      throw new Error(createData.details||createData.error||"تعذر بدء إنشاء الفيديو");
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextClass) {
+      try {
+        audioContext = new AudioContextClass();
+        await audioContext.resume();
+      } catch (audioError) {
+        if (audioContext) {
+          try { await audioContext.close(); } catch (_) {}
+        }
+        audioContext = null;
+      }
     }
 
-    status.textContent="تم إرسال الطلب. جاري إنشاء الفيديو، قد يستغرق ذلك عدة دقائق...";
+    const sceneDirections = [
+      "Opening wide establishing shot. Show the main location and the complete setting. Cinematic composition, natural realistic light.",
+      "Medium cinematic shot. Move closer to the main subject and show meaningful details. Keep the same character, objects, colors and visual identity.",
+      "Dynamic close-up shot with a different camera angle. Show rich textures, depth and atmospheric details. Keep the same visual identity.",
+      "Final wide cinematic shot. Create a memorable closing composition with beautiful lighting and a clear visual conclusion. Keep continuity with the previous scenes."
+    ];
 
-    let readyUrl=null;
-    for(let attempt=0;attempt<60;attempt++){
-      await new Promise(resolve=>setTimeout(resolve,5000));
+    const images = [];
 
-      const statusResponse=await fetch(API_BASE,{
-        method:"POST",
-        headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({action:"video_status",project:createData.project})
+    for (let index = 0; index < sceneDirections.length; index++) {
+      status.textContent = "جاري إنشاء الصورة " + (index + 1) + " من 4...";
+
+      const scenePrompt =
+        prompt + ". " + sceneDirections[index] +
+        " Photorealistic cinematic film still, widescreen 16:9, coherent visual storytelling, no captions, no random text, no logos.";
+
+      const response = await fetch(API_BASE, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "image",
+          prompt: scenePrompt
+        })
       });
-      const statusData=await statusResponse.json();
 
-      if(!statusResponse.ok||!statusData.success){
-        throw new Error(statusData.error||"تعذر متابعة حالة الفيديو");
+      const data = await response.json();
+
+      if (!response.ok || !data.success || !data.image) {
+        throw new Error(
+          "تعذر إنشاء المشهد " + (index + 1) + ": " +
+          (data.details || data.error || "خدمة الصور لم تُرجع صورة.")
+        );
       }
 
-      const state=String(statusData.status||"").toLowerCase();
-      if(statusData.url&&["done","finished","completed","success"].includes(state)){
-        readyUrl=statusData.url;
-        break;
-      }
-      if(state==="error"||state==="failed"){
-        throw new Error(statusData.message||"فشل إنشاء الفيديو");
-      }
-      status.textContent="جاري تجهيز الفيديو... ("+(attempt+1)+"/60)";
+      const image = await new Promise((resolve, reject) => {
+        const element = new Image();
+        element.onload = () => resolve(element);
+        element.onerror = () => reject(new Error("تعذر تحميل إحدى الصور التي تم إنشاؤها."));
+        element.src = data.image;
+      });
+
+      images.push(image);
     }
 
-    if(!readyUrl){
-      throw new Error("الفيديو لم يجهز خلال الوقت المحدد. يمكنك المحاولة لاحقاً.");
+    status.textContent = "اكتملت الصور الأربع. جاري تركيب المشاهد وحركة الكاميرا...";
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 854;
+    canvas.height = 480;
+
+    const ctx = canvas.getContext("2d", { alpha: false });
+    if (!ctx) {
+      throw new Error("المتصفح لم يستطع تجهيز مساحة رسم الفيديو.");
     }
 
-    video.src=readyUrl;
-    download.href=readyUrl;
-    download.download="Smart-AI-Video.mp4";
-    result.style.display="block";
-    status.textContent="تم إنشاء الفيديو بنجاح ✅";
-  }catch(error){
-    status.textContent="لم يتم إنشاء الفيديو: "+error.message;
-  }finally{
-    btn.disabled=false;
+    const sceneDuration = 5;
+    const transitionDuration = 0.8;
+    const sceneStep = sceneDuration - transitionDuration;
+    const totalDuration = sceneStep * (images.length - 1) + sceneDuration;
+    const frameRate = 24;
+
+    const videoStream = canvas.captureStream(frameRate);
+    mediaStream = videoStream;
+
+    if (audioContext) {
+      const audioDestination = audioContext.createMediaStreamDestination();
+      addAmbientMusic(audioContext, audioDestination, totalDuration);
+      audioDestination.stream.getAudioTracks().forEach(track => {
+        mediaStream.addTrack(track);
+      });
+    }
+
+    const chunks = [];
+    const recorder = new MediaRecorder(mediaStream, {
+      mimeType,
+      videoBitsPerSecond: 1800000,
+      audioBitsPerSecond: 96000
+    });
+
+    const recordingFinished = new Promise((resolve, reject) => {
+      recorder.ondataavailable = event => {
+        if (event.data && event.data.size > 0) chunks.push(event.data);
+      };
+      recorder.onerror = event => {
+        reject(event.error || new Error("حدث خطأ أثناء تسجيل الفيديو."));
+      };
+      recorder.onstop = () => {
+        resolve(new Blob(chunks, { type: recorder.mimeType || mimeType }));
+      };
+    });
+
+    function drawFrame(elapsed) {
+      ctx.fillStyle = "#050914";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const safeElapsed = Math.max(0, Math.min(totalDuration, elapsed));
+      const currentIndex = Math.min(
+        images.length - 1,
+        Math.floor(safeElapsed / sceneStep)
+      );
+      const localTime = safeElapsed - currentIndex * sceneStep;
+
+      if (currentIndex > 0 && localTime < transitionDuration) {
+        const fade = localTime / transitionDuration;
+        const previousProgress =
+          (sceneDuration - transitionDuration + localTime) / sceneDuration;
+
+        drawKenBurns(ctx, images[currentIndex - 1], previousProgress, 1);
+        drawKenBurns(ctx, images[currentIndex], localTime / sceneDuration, fade);
+      } else {
+        drawKenBurns(ctx, images[currentIndex], localTime / sceneDuration, 1);
+      }
+
+      // Cinematic letterbox bars.
+      ctx.fillStyle = "rgba(0,0,0,0.28)";
+      ctx.fillRect(0, 0, canvas.width, 18);
+      ctx.fillRect(0, canvas.height - 18, canvas.width, 18);
+
+      // Subtle vignette around the frame.
+      const vignette = ctx.createRadialGradient(
+        canvas.width / 2, canvas.height / 2, canvas.height * 0.20,
+        canvas.width / 2, canvas.height / 2, canvas.width * 0.68
+      );
+      vignette.addColorStop(0, "rgba(0,0,0,0)");
+      vignette.addColorStop(1, "rgba(0,0,0,0.25)");
+      ctx.fillStyle = vignette;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    status.textContent = "جاري تسجيل الفيديو وإضافة الموسيقى الخلفية...";
+    recorder.start(500);
+
+    await new Promise((resolve, reject) => {
+      const startedAt = performance.now();
+
+      function animate(now) {
+        try {
+          const elapsed = (now - startedAt) / 1000;
+          drawFrame(elapsed);
+
+          if (elapsed >= totalDuration) {
+            if (recorder.state !== "inactive") recorder.stop();
+            resolve();
+            return;
+          }
+
+          requestAnimationFrame(animate);
+        } catch (error) {
+          if (recorder.state !== "inactive") recorder.stop();
+          reject(error);
+        }
+      }
+
+      requestAnimationFrame(animate);
+    });
+
+    const blob = await recordingFinished;
+    if (!blob || blob.size < 1000) {
+      throw new Error("ملف الفيديو الناتج فارغ أو غير مكتمل.");
+    }
+
+    if (window.smartAiVideoUrl) {
+      URL.revokeObjectURL(window.smartAiVideoUrl);
+    }
+
+    window.smartAiVideoUrl = URL.createObjectURL(blob);
+    video.src = window.smartAiVideoUrl;
+    video.load();
+
+    download.href = window.smartAiVideoUrl;
+    download.download = "Smart-AI-Video.webm";
+    download.textContent = "⬇ تحميل الفيديو (WebM)";
+    result.style.display = "block";
+
+    status.textContent = audioContext
+      ? "تم إنشاء الفيديو بنجاح مع حركة الكاميرا والانتقالات والموسيقى ✅"
+      : "تم إنشاء الفيديو بنجاح مع حركة الكاميرا والانتقالات. لم تتوفر الموسيقى في هذا المتصفح.";
+
+    try {
+      video.currentTime = 0;
+    } catch (_) {}
+
+  } catch (error) {
+    status.textContent = "لم يتم إنشاء الفيديو: " + error.message;
+  } finally {
+    if (mediaStream) {
+      mediaStream.getTracks().forEach(track => track.stop());
+    }
+    if (audioContext && audioContext.state !== "closed") {
+      try { await audioContext.close(); } catch (_) {}
+    }
+    btn.disabled = false;
   }
 }
 
