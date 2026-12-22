@@ -204,7 +204,7 @@ footer{text-align:center;color:#75849b;padding:25px;font-size:13px}
 
   <section class="panel" id="supportPanel" style="display:none">
     <h3>🛟 الدعم الفني - Smart AI</h3>
-    <p class="support-note">واجهتك مشكلة؟ اكتب تفاصيلها وسيرسلها الموقع إلى فريق الدعم. لا تكتب كلمة مرورك أو مفاتيح API أو أي بيانات سرية في البلاغ.</p>
+    <p class="support-note">واجهتك مشكلة؟ اكتب تفاصيلها، وسنفتح لك رسالة جاهزة في Gmail لإرسالها بنفسك إلى فريق الدعم. لا تكتب كلمة مرورك أو مفاتيح API أو أي بيانات سرية في البلاغ.</p>
     <form class="support-form" id="supportForm">
       <label>نوع المشكلة
         <select name="category" required>
@@ -225,11 +225,10 @@ footer{text-align:center;color:#75849b;padding:25px;font-size:13px}
       <label>تفاصيل المشكلة
         <textarea name="message" maxlength="3000" required placeholder="اشرح ما حدث، وما الخطوة التي كنت تقوم بها..."></textarea>
       </label>
-      <input type="text" name="_honey" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
-      <button class="support-submit" id="supportSubmitBtn" type="submit">إرسال البلاغ</button>
+      <button class="support-submit" id="supportSubmitBtn" type="submit">فتح رسالة الدعم في Gmail</button>
     </form>
     <div class="support-status" id="supportStatus" role="status" aria-live="polite"></div>
-    <p class="support-note">تنبيه: في أول إرسال، قد تحتاج إلى تأكيد تفعيل النموذج من رسالة تصل إلى بريد الدعم قبل وصول البلاغات بشكل منتظم.</p>
+    <p class="support-note">بعد فتح Gmail، راجع الرسالة ثم اضغط «إرسال». لن يُرسل البلاغ قبل ضغطك على زر الإرسال في Gmail.</p>
   </section>
 </div>
 
@@ -589,7 +588,7 @@ const supportForm = document.getElementById("supportForm");
 const supportSubmitBtn = document.getElementById("supportSubmitBtn");
 const supportStatus = document.getElementById("supportStatus");
 
-supportForm.addEventListener("submit", async (event) => {
+supportForm.addEventListener("submit", (event) => {
   event.preventDefault();
 
   if (!supportForm.reportValidity()) return;
@@ -597,51 +596,37 @@ supportForm.addEventListener("submit", async (event) => {
   const formData = new FormData(supportForm);
   const report = Object.fromEntries(formData.entries());
 
-  if (report._honey) return;
+  const recipient = "amrxxx835@gmail.com";
+  const subject = "بلاغ دعم فني جديد - Smart AI: " + report.subject;
+  const message = [
+    "بلاغ دعم فني جديد من Smart AI",
+    "",
+    "نوع المشكلة: " + report.category,
+    "عنوان المشكلة: " + report.subject,
+    "بريد المستخدم للرد: " + (report.email || "لم يذكر المستخدم بريده"),
+    "",
+    "تفاصيل المشكلة:",
+    report.message
+  ].join("\n");
 
-  supportSubmitBtn.disabled = true;
-  supportSubmitBtn.textContent = "جاري إرسال البلاغ...";
-  supportStatus.textContent = "جاري إرسال البلاغ إلى فريق الدعم...";
-  supportStatus.style.color = "#9fb0c8";
+  const gmailUrl =
+    "https://mail.google.com/mail/?view=cm&fs=1" +
+    "&to=" + encodeURIComponent(recipient) +
+    "&su=" + encodeURIComponent(subject) +
+    "&body=" + encodeURIComponent(message);
 
-  try {
-    const response = await fetch("https://formsubmit.co/ajax/amrxxx835@gmail.com", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Accept": "application/json"
-      },
-      body: JSON.stringify({
-        name: "بلاغ دعم Smart AI",
-        email: report.email || "",
-        category: report.category,
-        subject: report.subject,
-        message: report.message,
-        _subject: "بلاغ دعم فني جديد - Smart AI",
-        _replyto: report.email || "",
-        _template: "table",
-        _honey: report._honey || ""
-      })
-    });
+  const link = document.createElement("a");
+  link.href = gmailUrl;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
 
-    const result = await response.json().catch(() => ({}));
-
-    if (!response.ok || result.success === false) {
-      throw new Error(result.message || result.error || "تعذر إرسال البلاغ. حاول مرة أخرى.");
-    }
-
-    supportStatus.textContent = "تم إرسال طلب البلاغ. إذا كانت هذه أول مرة، افتح بريد الدعم واضغط رابط تأكيد FormSubmit حتى يبدأ وصول البلاغات.";
-    supportStatus.style.color = "#86efac";
-    supportForm.reset();
-  } catch (error) {
-    supportStatus.textContent = "لم يتم إرسال البلاغ: " + error.message;
-    supportStatus.style.color = "#fbbf24";
-  } finally {
-    supportSubmitBtn.disabled = false;
-    supportSubmitBtn.textContent = "إرسال البلاغ";
-  }
+  supportStatus.textContent =
+    "فتحنا لك رسالة جاهزة في Gmail. راجع التفاصيل واضغط «إرسال» لإرسال البلاغ.";
+  supportStatus.style.color = "#86efac";
 });
-
 async function generateVideo(){
   const prompt=document.getElementById("videoPrompt").value.trim();
   const btn=document.getElementById("videoBtn");
