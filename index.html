@@ -192,10 +192,10 @@ footer{text-align:center;color:#75849b;padding:25px;font-size:13px}
 
   <section class="panel" id="videoPanel">
     <h3>🎬 إنشاء فيديو بالذكاء الاصطناعي</h3>
-    <p>حوّل وصفك إلى فيديو من 4 مشاهد بصور مولّدة بالذكاء الاصطناعي، مع حركة كاميرا وانتقالات، وبدون موسيقى خلفية.</p>
+    <p>ينشئ صورة واحدة بالذكاء الاصطناعي، ثم يستخدمها في أربع لقطات افتراضية بحركة كاميرا وانتقالات. بدون موسيقى أو صوت.</p>
     <textarea id="videoPrompt" maxlength="1500" placeholder="مثال: رحلة سينمائية داخل مدينة مستقبلية..."></textarea>
     <button class="send" style="padding:13px 22px;margin-top:12px" id="videoBtn" onclick="generateVideo()">إنشاء الفيديو</button>
-    <div class="status" id="videoStatus">الفيديو حوالي 18 ثانية، بدون موسيقى أو صوت. يتم إنشاء الصور عبر خدمة الصور الحالية، وقد تنطبق عليها حدود الاستخدام.</div>
+    <div class="status" id="videoStatus">الفيديو حوالي 18 ثانية باستخدام طلب صورة واحد، بدون موسيقى أو صوت.</div>
     <div class="video-result" id="videoResult">
       <video id="resultVideo" controls playsinline></video>
       <a class="download-video-btn" id="downloadVideo" href="#" target="_blank" rel="noopener">⬇ تحميل الفيديو (WebM)</a>
@@ -627,18 +627,30 @@ supportForm.addEventListener("submit", (event) => {
     "فتحنا لك رسالة جاهزة في Gmail. راجع التفاصيل واضغط «إرسال» لإرسال البلاغ.";
   supportStatus.style.color = "#86efac";
 });
-function drawKenBurns(ctx, image, progress, alpha = 1) {
+function drawKenBurns(ctx, image, progress, alpha = 1, sceneIndex = 0) {
   const width = ctx.canvas.width;
   const height = ctx.canvas.height;
+  const p = Math.min(1, Math.max(0, progress));
   const coverScale = Math.max(width / image.width, height / image.height);
-  const zoom = 1.035 + 0.075 * Math.min(1, Math.max(0, progress));
+
+  // Each virtual scene uses a different crop and camera path from the same image.
+  const shots = [
+    { zoom: 1.08, extraZoom: 0.07, fromX: 0.18, toX: 0.72, fromY: 0.48, toY: 0.54 },
+    { zoom: 1.20, extraZoom: 0.04, fromX: 0.16, toX: 0.53, fromY: 0.34, toY: 0.60 },
+    { zoom: 1.30, extraZoom: 0.035, fromX: 0.78, toX: 0.43, fromY: 0.62, toY: 0.34 },
+    { zoom: 1.10, extraZoom: 0.09, fromX: 0.52, toX: 0.48, fromY: 0.24, toY: 0.72 }
+  ];
+
+  const shot = shots[sceneIndex % shots.length];
+  const zoom = shot.zoom + shot.extraZoom * p;
   const drawWidth = image.width * coverScale * zoom;
   const drawHeight = image.height * coverScale * zoom;
   const extraX = Math.max(0, drawWidth - width);
   const extraY = Math.max(0, drawHeight - height);
-  const drift = (Math.min(1, Math.max(0, progress)) - 0.5) * 0.16;
-  const x = -extraX * (0.5 + drift);
-  const y = -extraY * (0.5 - drift * 0.45);
+  const focusX = shot.fromX + (shot.toX - shot.fromX) * p;
+  const focusY = shot.fromY + (shot.toY - shot.fromY) * p;
+  const x = -extraX * Math.min(1, Math.max(0, focusX));
+  const y = -extraY * Math.min(1, Math.max(0, focusY));
 
   ctx.save();
   ctx.globalAlpha = alpha;
@@ -685,51 +697,45 @@ async function generateVideo(){
   let mediaStream = null;
 
   try {
-    const sceneDirections = [
-      "Opening wide establishing shot. Show the main location and the complete setting. Cinematic composition, natural realistic light.",
-      "Medium cinematic shot. Move closer to the main subject and show meaningful details. Keep the same character, objects, colors and visual identity.",
-      "Dynamic close-up shot with a different camera angle. Show rich textures, depth and atmospheric details. Keep the same visual identity.",
-      "Final wide cinematic shot. Create a memorable closing composition with beautiful lighting and a clear visual conclusion. Keep continuity with the previous scenes."
-    ];
+    // Generate one image only to reduce daily AI quota usage.
+    status.textContent = "جاري إنشاء صورة واحدة للفيديو...";
 
-    const images = [];
+    const scenePrompt =
+      prompt.slice(0, 1450) +
+      ". Create one detailed photorealistic cinematic widescreen 16:9 image. " +
+      "Compose the main subject and environment clearly with useful background details " +
+      "so different camera crops can be made from this same image. " +
+      "Natural realistic lighting, no captions, no random text, no logos.";
 
-    for (let index = 0; index < sceneDirections.length; index++) {
-      status.textContent = "جاري إنشاء الصورة " + (index + 1) + " من 4...";
+    const response = await fetch(API_BASE, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "image",
+        prompt: scenePrompt
+      })
+    });
 
-      const scenePrompt =
-        prompt + ". " + sceneDirections[index] +
-        " Photorealistic cinematic film still, widescreen 16:9, coherent visual storytelling, no captions, no random text, no logos.";
+    const data = await response.json();
 
-      const response = await fetch(API_BASE, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "image",
-          prompt: scenePrompt
-        })
-      });
-
-      const data = await response.json();
-
-      if (!response.ok || !data.success || !data.image) {
-        throw new Error(
-          "تعذر إنشاء المشهد " + (index + 1) + ": " +
-          (data.details || data.error || "خدمة الصور لم تُرجع صورة.")
-        );
-      }
-
-      const image = await new Promise((resolve, reject) => {
-        const element = new Image();
-        element.onload = () => resolve(element);
-        element.onerror = () => reject(new Error("تعذر تحميل إحدى الصور التي تم إنشاؤها."));
-        element.src = data.image;
-      });
-
-      images.push(image);
+    if (!response.ok || !data.success || !data.image) {
+      throw new Error(
+        "تعذر إنشاء صورة الفيديو: " +
+        (data.details || data.error || "خدمة الصور لم تُرجع صورة.")
+      );
     }
 
-    status.textContent = "اكتملت الصور الأربع. جاري تركيب المشاهد وحركة الكاميرا...";
+    const image = await new Promise((resolve, reject) => {
+      const element = new Image();
+      element.onload = () => resolve(element);
+      element.onerror = () => reject(new Error("تعذر تحميل الصورة التي تم إنشاؤها."));
+      element.src = data.image;
+    });
+
+    // Reuse the same generated image in four different virtual camera shots.
+    const images = [image, image, image, image];
+
+    status.textContent = "تم إنشاء صورة واحدة. جاري تجهيز أربع لقطات بحركة كاميرا مختلفة...";
 
     const canvas = document.createElement("canvas");
     canvas.width = 854;
@@ -792,10 +798,10 @@ async function generateVideo(){
         const previousProgress =
           (sceneDuration - transitionDuration + localTime) / sceneDuration;
 
-        drawKenBurns(ctx, images[currentIndex - 1], previousProgress, 1);
-        drawKenBurns(ctx, images[currentIndex], localTime / sceneDuration, fade);
+        drawKenBurns(ctx, images[currentIndex - 1], previousProgress, 1, currentIndex - 1);
+        drawKenBurns(ctx, images[currentIndex], localTime / sceneDuration, fade, currentIndex);
       } else {
-        drawKenBurns(ctx, images[currentIndex], localTime / sceneDuration, 1);
+        drawKenBurns(ctx, images[currentIndex], localTime / sceneDuration, 1, currentIndex);
       }
 
       // Cinematic letterbox bars.
@@ -890,7 +896,7 @@ async function generateVideo(){
     result.style.display = "block";
 
     status.textContent =
-      "تم إنشاء الفيديو بنجاح! المدة المستهدفة حوالي " +
+      "تم إنشاء الفيديو بنجاح باستخدام صورة واحدة وأربع حركات كاميرا! المدة المستهدفة حوالي " +
       Math.round(totalDuration) +
       " ثانية، بدون موسيقى أو صوت ✅";
 
