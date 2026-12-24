@@ -153,15 +153,15 @@ footer{text-align:center;color:#75849b;padding:25px;font-size:13px}
 </section>
 
 <section class="panel" id="videoPanel">
-<h3>🎬 إنشاء فيديو مجاني من مشاهد متعددة</h3>
-<p>ينشئ 3 صور مختلفة للمشهد، ثم يركّبها في فيديو بحركة كاميرا وانتقالات وخلفية صوتية بسيطة. ليس توليد فيديو حيًّا، ولا يتضمن تعليقًا صوتيًا بشريًا.</p>
-<textarea id="videoPrompt" maxlength="1500" placeholder="مثال: مدينة مستقبلية ليلًا، سيارات طائرة وأمطار وأضواء نيون..."></textarea>
-<p class="support-note">إنشاء الفيديو متاح للحسابات المسجلة فقط. يعتمد على الحصة المجانية اليومية، ولا يحتاج المستخدم إلى معرفة أي رمز سري.</p>
-<button class="send" style="padding:13px 22px;margin-top:12px" id="videoBtn" onclick="generateVideo()">إنشاء فيديو</button>
-<div class="status" id="videoStatus">سجّل الدخول، ثم اكتب وصفًا واضحًا واضغط إنشاء فيديو.</div>
+<h3>🎬 مقدم Smart AI ثلاثي الأبعاد</h3>
+<p>اكتب الموضوع الذي تريد شرحه. سيظهر مقدم كرتوني ثلاثي الأبعاد بشكل مرسوم، مع صور توضيحية وحركة فم ويدين، ويقرأ الشرح بالعربية.</p>
+<textarea id="videoPrompt" maxlength="1200" placeholder="مثال: اشرح كيف يعمل الإنترنت بطريقة سهلة للمبتدئين..."></textarea>
+<p class="support-note">لتسجيل صوت المقدم داخل الفيديو، اختر تبويب Chrome الحالي في نافذة مشاركة الشاشة وفعّل «مشاركة صوت التبويب». لا تختَر شاشة كاملة أو نافذة أخرى. يتطلب ذلك وجود صوت عربي في المتصفح.</p>
+<button class="send" style="padding:13px 22px;margin-top:12px" id="videoBtn" onclick="generateVideo()">إنشاء فيديو الشرح</button>
+<div class="status" id="videoStatus">سيتم استخدام الحصة المجانية اليومية لتوليد الصور، وصوت العربية من جهازك.</div>
 <div class="video-result" id="videoResult">
 <video id="resultVideo" controls playsinline></video>
-<a class="download-video-btn" id="downloadVideo" href="#" download="Smart-AI-Free-Video.webm">⬇ تحميل الفيديو</a>
+<a class="download-video-btn" id="downloadVideo" href="#" download="Smart-AI-Presenter.webm">⬇ تحميل فيديو الشرح</a>
 </div>
 </section>
 
@@ -547,6 +547,198 @@ function createFreeVideoSound(audioContext, destination, prompt) {
   };
 }
 
+function drawPresenter(ctx, time, speaking, caption) {
+  const cx = 690;
+  const bob = Math.sin(time * 3.2) * 2.5;
+  const armWave = Math.sin(time * 4.5) * (speaking ? 15 : 4);
+  const blink = (Math.sin(time * 1.7) > 0.985) ? 0.12 : 1;
+
+  // Soft shadow behind the presenter
+  const shadow = ctx.createRadialGradient(cx, 438, 12, cx, 438, 105);
+  shadow.addColorStop(0, "rgba(0,0,0,0.55)");
+  shadow.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = shadow;
+  ctx.beginPath();
+  ctx.ellipse(cx, 438, 105, 31, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Jacket / torso
+  const jacket = ctx.createLinearGradient(cx - 85, 300, cx + 80, 455);
+  jacket.addColorStop(0, "#5b8fe8");
+  jacket.addColorStop(0.5, "#234e96");
+  jacket.addColorStop(1, "#142d59");
+  ctx.fillStyle = jacket;
+  ctx.beginPath();
+  ctx.moveTo(cx - 68, 330);
+  ctx.quadraticCurveTo(cx - 95, 345, cx - 95, 445);
+  ctx.quadraticCurveTo(cx, 468, cx + 95, 445);
+  ctx.quadraticCurveTo(cx + 90, 345, cx + 65, 330);
+  ctx.quadraticCurveTo(cx, 300, cx - 68, 330);
+  ctx.fill();
+
+  // Shirt and collar
+  ctx.fillStyle = "#f4f7ff";
+  ctx.beginPath();
+  ctx.moveTo(cx - 27, 324);
+  ctx.lineTo(cx, 370);
+  ctx.lineTo(cx + 28, 324);
+  ctx.lineTo(cx + 15, 315);
+  ctx.lineTo(cx - 15, 315);
+  ctx.closePath();
+  ctx.fill();
+
+  // Arms and hands
+  ctx.lineCap = "round";
+  ctx.strokeStyle = "#315fa9";
+  ctx.lineWidth = 25;
+
+  ctx.beginPath();
+  ctx.moveTo(cx - 57, 350);
+  ctx.quadraticCurveTo(cx - 100, 375 + armWave, cx - 78, 405 + armWave);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(cx + 57, 350);
+  ctx.quadraticCurveTo(cx + 100, 375 - armWave, cx + 78, 405 - armWave);
+  ctx.stroke();
+
+  const skin = ctx.createRadialGradient(cx, 0, 3, cx, 0, 30);
+  skin.addColorStop(0, "#ffd5b3");
+  skin.addColorStop(1, "#bd795c");
+  ctx.fillStyle = skin;
+  ctx.beginPath();
+  ctx.arc(cx - 78, 405 + armWave, 15, 0, Math.PI * 2);
+  ctx.arc(cx + 78, 405 - armWave, 15, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Neck
+  ctx.fillStyle = "#d89b78";
+  ctx.fillRect(cx - 22, 290 + bob, 44, 48);
+
+  // Ears
+  ctx.fillStyle = "#c88463";
+  ctx.beginPath();
+  ctx.ellipse(cx - 65, 236 + bob, 13, 20, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx + 65, 236 + bob, 13, 20, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Face with light and shadow
+  const face = ctx.createRadialGradient(cx - 25, 195 + bob, 12, cx, 245 + bob, 100);
+  face.addColorStop(0, "#ffe0c4");
+  face.addColorStop(0.72, "#e4ad88");
+  face.addColorStop(1, "#b9755c");
+  ctx.fillStyle = face;
+  ctx.beginPath();
+  ctx.ellipse(cx, 238 + bob, 64, 83, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Hair
+  const hair = ctx.createLinearGradient(cx - 60, 145 + bob, cx + 50, 205 + bob);
+  hair.addColorStop(0, "#263044");
+  hair.addColorStop(1, "#080f1c");
+  ctx.fillStyle = hair;
+  ctx.beginPath();
+  ctx.moveTo(cx - 63, 226 + bob);
+  ctx.quadraticCurveTo(cx - 78, 152 + bob, cx - 12, 145 + bob);
+  ctx.quadraticCurveTo(cx + 49, 124 + bob, cx + 68, 190 + bob);
+  ctx.quadraticCurveTo(cx + 49, 174 + bob, cx + 26, 184 + bob);
+  ctx.quadraticCurveTo(cx - 5, 160 + bob, cx - 28, 190 + bob);
+  ctx.quadraticCurveTo(cx - 44, 209 + bob, cx - 63, 226 + bob);
+  ctx.fill();
+
+  // Eyebrows
+  ctx.strokeStyle = "#422d27";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(cx - 39, 216 + bob);
+  ctx.quadraticCurveTo(cx - 25, 208 + bob, cx - 12, 216 + bob);
+  ctx.moveTo(cx + 12, 216 + bob);
+  ctx.quadraticCurveTo(cx + 26, 208 + bob, cx + 40, 216 + bob);
+  ctx.stroke();
+
+  // Eyes
+  ctx.fillStyle = "#fff";
+  ctx.beginPath();
+  ctx.ellipse(cx - 26, 230 + bob, 10, 7 * blink, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx + 26, 230 + bob, 10, 7 * blink, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#25364a";
+  ctx.beginPath();
+  ctx.arc(cx - 25, 231 + bob, 4.5, 0, Math.PI * 2);
+  ctx.arc(cx + 27, 231 + bob, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Nose
+  ctx.strokeStyle = "rgba(125,74,54,0.65)";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx, 235 + bob);
+  ctx.lineTo(cx - 4, 254 + bob);
+  ctx.quadraticCurveTo(cx + 2, 259 + bob, cx + 8, 254 + bob);
+  ctx.stroke();
+
+  // Mouth: opens and closes while the narrator speaks
+  ctx.fillStyle = "#713d3b";
+  ctx.beginPath();
+  if (speaking) {
+    const open = 5 + Math.abs(Math.sin(time * 13)) * 10;
+    ctx.ellipse(cx, 274 + bob, 12, open, 0, 0, Math.PI * 2);
+  } else {
+    ctx.ellipse(cx, 274 + bob, 12, 3, 0, 0, Math.PI);
+  }
+  ctx.fill();
+
+  // Small tie
+  ctx.fillStyle = "#f2c45e";
+  ctx.beginPath();
+  ctx.moveTo(cx, 333);
+  ctx.lineTo(cx - 8, 346);
+  ctx.lineTo(cx, 364);
+  ctx.lineTo(cx + 8, 346);
+  ctx.closePath();
+  ctx.fill();
+
+  // Caption strip
+  if (caption) {
+    ctx.fillStyle = "rgba(3,10,22,0.82)";
+    ctx.fillRect(20, 410, 600, 54);
+    ctx.strokeStyle = "rgba(130,175,255,0.7)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(20, 410, 600, 54);
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 19px Arial";
+    ctx.textAlign = "right";
+    ctx.direction = "rtl";
+    ctx.fillText(caption.slice(0, 58), 605, 443, 560);
+  }
+}
+
+function getArabicSpeechVoice() {
+  const voices = speechSynthesis.getVoices();
+  return voices.find(v => /^ar(-|_)?eg/i.test(v.lang)) ||
+         voices.find(v => /^ar/i.test(v.lang)) ||
+         null;
+}
+
+async function waitForArabicVoice() {
+  let voice = getArabicSpeechVoice();
+  if (voice) return voice;
+
+  await new Promise(resolve => {
+    let finished = false;
+    const done = () => {
+      if (finished) return;
+      finished = true;
+      resolve();
+    };
+    speechSynthesis.addEventListener("voiceschanged", done, { once: true });
+    setTimeout(done, 1800);
+  });
+
+  return getArabicSpeechVoice();
+}
+
 async function generateVideo() {
   const prompt = document.getElementById("videoPrompt").value.trim();
   const btn = document.getElementById("videoBtn");
@@ -556,18 +748,18 @@ async function generateVideo() {
   const download = document.getElementById("downloadVideo");
 
   if (!prompt) {
-    status.textContent = "اكتب وصف الفيديو أولاً.";
+    status.textContent = "اكتب الموضوع الذي تريد شرحه أولاً.";
     return;
   }
 
-  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
-    status.textContent = "متصفحك لا يدعم تسجيل الفيديو. جرّب Google Chrome أو Edge على الكمبيوتر.";
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream ||
+      !navigator.mediaDevices?.getDisplayMedia) {
+    status.textContent = "المتصفح لا يدعم تسجيل التبويب. استخدم Chrome أو Edge على الكمبيوتر.";
     return;
   }
 
-  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContextClass) {
-    status.textContent = "متصفحك لا يدعم إنشاء المسار الصوتي المطلوب.";
+  if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+    status.textContent = "المتصفح لا يدعم تحويل النص إلى كلام.";
     return;
   }
 
@@ -576,22 +768,42 @@ async function generateVideo() {
   video.pause();
   video.removeAttribute("src");
   video.load();
-  status.textContent = "جاري إنشاء 3 مشاهد مختلفة باستخدام الحصة المجانية...";
 
+  let tabStream = null;
   let canvasStream = null;
   let combinedStream = null;
-  let audioContext = null;
-  let stopSound = null;
   let recorder = null;
+  let speechStarted = false;
+  let animationId = null;
 
   try {
+    status.textContent = "اختر تبويب Chrome الحالي، وفعّل مشاركة صوت التبويب...";
+
+    tabStream = await navigator.mediaDevices.getDisplayMedia({
+      video: true,
+      audio: true,
+      preferCurrentTab: true
+    });
+
+    const tabAudioTracks = tabStream.getAudioTracks();
+    if (!tabAudioTracks.length) {
+      throw new Error("لم يتم اختيار مشاركة صوت التبويب. أعد المحاولة واختر Chrome Tab وفعّل Share tab audio.");
+    }
+
+    const voice = await waitForArabicVoice();
+    if (!voice) {
+      throw new Error("لم نعثر على صوت عربي في جهازك. أضف صوت تحويل النص إلى كلام باللغة العربية في إعدادات Windows ثم أعد المحاولة.");
+    }
+
     const idToken = typeof window.getSmartAiIdToken === "function"
       ? await window.getSmartAiIdToken()
       : null;
 
     if (!idToken) {
-      throw new Error("سجّل الدخول بحسابك أولاً لاستخدام إنشاء الفيديو.");
+      throw new Error("سجّل الدخول بحسابك أولاً.");
     }
+
+    status.textContent = "جاري كتابة الشرح وإنشاء الصور التوضيحية من الحصة المجانية...";
 
     const response = await fetch(API_BASE, {
       method: "POST",
@@ -602,70 +814,87 @@ async function generateVideo() {
       body: JSON.stringify({ action: "video_generate", prompt })
     });
 
-    let data;
-    try {
-      data = await response.json();
-    } catch (_) {
-      throw new Error("الخادم أرجع استجابة غير مفهومة.");
+    const data = await response.json();
+
+    if (!response.ok || !data.success ||
+        !Array.isArray(data.scenes) || data.scenes.length < 2 ||
+        typeof data.narration !== "string" || !data.narration.trim()) {
+      throw new Error(data.details || data.error || "لم تصل مشاهد الشرح من الخادم.");
     }
 
-    if (!response.ok || !data.success || !Array.isArray(data.scenes) || data.scenes.length < 2) {
-      throw new Error(data.details || data.error || "لم تصل مشاهد الفيديو من الخادم.");
-    }
+    const narration = data.narration.trim();
 
-    status.textContent = "تم إنشاء المشاهد. جاري تركيب الحركة والصوت...";
-
-    const images = await Promise.all(data.scenes.map(src => new Promise((resolve, reject) => {
-      const image = new Image();
-      image.onload = () => resolve(image);
-      image.onerror = () => reject(new Error("تعذر تحميل إحدى صور المشاهد."));
-      image.src = src;
-    })));
+    const images = await Promise.all(data.scenes.map(src =>
+      new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error("تعذر تحميل صورة توضيحية."));
+        image.src = src;
+      })
+    ));
 
     const canvas = document.createElement("canvas");
     canvas.width = 854;
     canvas.height = 480;
+
     const ctx = canvas.getContext("2d", { alpha: false });
-    if (!ctx) throw new Error("تعذر تجهيز مساحة رسم الفيديو.");
+    if (!ctx) throw new Error("تعذر تجهيز مساحة الفيديو.");
 
     const frameRate = 24;
-    const sceneDuration = 4;
-    const transitionDuration = 0.65;
-    const sceneStep = sceneDuration - transitionDuration;
-    const totalDuration = sceneStep * (images.length - 1) + sceneDuration;
+    let charProgress = 0;
+    let speaking = false;
+    let finished = false;
+    const startedAt = performance.now();
 
-    function drawFrame(elapsed) {
-      ctx.fillStyle = "#050914";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      const t = Math.max(0, Math.min(totalDuration, elapsed));
-      const currentIndex = Math.min(images.length - 1, Math.floor(t / sceneStep));
-      const localTime = t - currentIndex * sceneStep;
-
-      if (currentIndex > 0 && localTime < transitionDuration) {
-        const fade = localTime / transitionDuration;
-        const previousProgress = (sceneDuration - transitionDuration + localTime) / sceneDuration;
-        drawFreeVideoScene(ctx, images[currentIndex - 1], previousProgress, currentIndex - 1, 1);
-        drawFreeVideoScene(ctx, images[currentIndex], localTime / sceneDuration, currentIndex, fade);
-      } else {
-        drawFreeVideoScene(ctx, images[currentIndex], localTime / sceneDuration, currentIndex, 1);
-      }
-
-      ctx.fillStyle = "rgba(0,0,0,0.22)";
-      ctx.fillRect(0, 0, canvas.width, 14);
-      ctx.fillRect(0, canvas.height - 14, canvas.width, 14);
+    function currentCaption() {
+      const index = Math.min(narration.length - 1, charProgress);
+      let start = narration.lastIndexOf(" ", Math.max(0, index - 54));
+      if (start < 0) start = 0;
+      let end = narration.indexOf(" ", index + 60);
+      if (end < 0) end = narration.length;
+      return narration.slice(start, end).trim();
     }
 
-    audioContext = new AudioContextClass();
-    await audioContext.resume();
+    function drawFrame(now) {
+      const elapsed = (now - startedAt) / 1000;
+      const progress = narration.length
+        ? charProgress / narration.length
+        : Math.min(1, elapsed / 20);
 
-    const audioDestination = audioContext.createMediaStreamDestination();
-    stopSound = createFreeVideoSound(audioContext, audioDestination, prompt);
+      const sceneIndex = Math.min(
+        images.length - 1,
+        Math.floor(progress * images.length)
+      );
+
+      const sceneProgress = (progress * images.length) % 1;
+      const image = images[sceneIndex];
+
+      const cover = Math.max(canvas.width / image.width, canvas.height / image.height);
+      const zoom = 1.08 + sceneProgress * 0.12;
+      const dw = image.width * cover * zoom;
+      const dh = image.height * cover * zoom;
+      const x = -(dw - canvas.width) * (0.25 + sceneProgress * 0.5);
+      const y = -(dh - canvas.height) * (0.35 + sceneProgress * 0.3);
+
+      ctx.fillStyle = "#07111f";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(image, x, y, dw, dh);
+
+      // Darken the right side behind the avatar for readability.
+      const shade = ctx.createLinearGradient(500, 0, 854, 0);
+      shade.addColorStop(0, "rgba(5,12,25,0)");
+      shade.addColorStop(1, "rgba(5,12,25,0.72)");
+      ctx.fillStyle = shade;
+      ctx.fillRect(480, 0, 374, 480);
+
+      drawPresenter(ctx, elapsed, speaking, currentCaption());
+      animationId = requestAnimationFrame(drawFrame);
+    }
 
     canvasStream = canvas.captureStream(frameRate);
     combinedStream = new MediaStream([
       ...canvasStream.getVideoTracks(),
-      ...audioDestination.stream.getAudioTracks()
+      ...tabAudioTracks
     ]);
 
     const mimeType = [
@@ -674,62 +903,79 @@ async function generateVideo() {
       "video/webm"
     ].find(type => MediaRecorder.isTypeSupported(type));
 
-    if (!mimeType) throw new Error("صيغة تسجيل الفيديو غير مدعومة في المتصفح.");
+    if (!mimeType) throw new Error("صيغة تسجيل الفيديو غير مدعومة.");
 
     const chunks = [];
     recorder = new MediaRecorder(combinedStream, {
       mimeType,
       videoBitsPerSecond: 1800000,
-      audioBitsPerSecond: 96000
+      audioBitsPerSecond: 128000
     });
 
     const recordingFinished = new Promise((resolve, reject) => {
       recorder.ondataavailable = event => {
-        if (event.data && event.data.size > 0) chunks.push(event.data);
+        if (event.data && event.data.size) chunks.push(event.data);
       };
-      recorder.onerror = event => reject(event.error || new Error("حدث خطأ أثناء تسجيل الفيديو."));
+      recorder.onerror = event => reject(event.error || new Error("حدث خطأ أثناء التسجيل."));
       recorder.onstop = () => resolve(new Blob(chunks, { type: recorder.mimeType || mimeType }));
     });
 
-    drawFrame(0);
-    recorder.start(250);
+    speechSynthesis.cancel();
 
-    await new Promise((resolve, reject) => {
-      const startedAt = performance.now();
-      let lastFrameAt = 0;
-      let stopped = false;
+    const utterance = new SpeechSynthesisUtterance(narration);
+    utterance.voice = voice;
+    utterance.lang = voice.lang || "ar-EG";
+    utterance.rate = 0.93;
+    utterance.pitch = 1.0;
+    utterance.volume = 1;
 
-      function renderNext(now) {
-        if (stopped) return;
-        try {
-          const elapsed = Math.min(totalDuration, (now - startedAt) / 1000);
-          if (now - lastFrameAt >= 1000 / frameRate || elapsed >= totalDuration) {
-            drawFrame(elapsed);
-            lastFrameAt = now;
-          }
-
-          if (elapsed >= totalDuration) {
-            stopped = true;
-            setTimeout(() => {
-              if (recorder && recorder.state !== "inactive") recorder.stop();
-              resolve();
-            }, 250);
-            return;
-          }
-
-          requestAnimationFrame(renderNext);
-        } catch (error) {
-          stopped = true;
-          if (recorder && recorder.state !== "inactive") recorder.stop();
-          reject(error);
+    const speechFinished = new Promise((resolve, reject) => {
+      utterance.onstart = () => {
+        speechStarted = true;
+        speaking = true;
+        status.textContent = "المقدم يشرح الآن... جارٍ تسجيل الفيديو والصوت.";
+        if (recorder.state === "inactive") recorder.start(250);
+        animationId = requestAnimationFrame(drawFrame);
+      };
+      utterance.onboundary = event => {
+        if (typeof event.charIndex === "number") {
+          charProgress = Math.min(narration.length, event.charIndex);
         }
-      }
-
-      requestAnimationFrame(renderNext);
+      };
+      utterance.onend = () => {
+        speaking = false;
+        finished = true;
+        charProgress = narration.length;
+        resolve();
+      };
+      utterance.onerror = event => {
+        speaking = false;
+        reject(new Error("تعذر تشغيل الصوت العربي: " + event.error));
+      };
     });
 
+    // Start the recorder before speaking so the first syllable is not lost.
+    drawFrame(startedAt);
+    recorder.start(250);
+    speechSynthesis.speak(utterance);
+
+    await speechFinished;
+
+    if (!speechStarted) {
+      throw new Error("لم يبدأ صوت المقدم.");
+    }
+
+    // Hold the final frame briefly after the narration ends.
+    speaking = false;
+    charProgress = narration.length;
+    await new Promise(resolve => setTimeout(resolve, 700));
+
+    if (recorder.state !== "inactive") recorder.stop();
+
     const blob = await recordingFinished;
-    if (!blob || blob.size < 1000) throw new Error("ملف الفيديو الناتج فارغ أو غير مكتمل.");
+    if (!blob || blob.size < 1000) {
+      throw new Error("ملف الفيديو الناتج فارغ.");
+    }
 
     if (window.smartAiVideoUrl) URL.revokeObjectURL(window.smartAiVideoUrl);
     window.smartAiVideoUrl = URL.createObjectURL(blob);
@@ -738,28 +984,27 @@ async function generateVideo() {
     video.load();
 
     download.href = window.smartAiVideoUrl;
-    download.download = "Smart-AI-Free-Video.webm";
-    download.removeAttribute("target");
+    download.download = "Smart-AI-Presenter.webm";
     result.style.display = "block";
 
-    status.textContent = "تم إنشاء الفيديو! يحتوي على 3 مشاهد مختلفة وحركة كاميرا وانتقالات وخلفية صوتية بسيطة. لا يحتوي على حوار بشري.";
+    status.textContent = "تم إنشاء فيديو الشرح بالمقدم والصوت العربي والصور التوضيحية. ✅";
     try { await video.play(); } catch (_) {}
 
   } catch (error) {
+    speechSynthesis.cancel();
     status.textContent = "لم يتم إنشاء الفيديو: " + (error.message || "حدث خطأ غير معروف.");
   } finally {
+    if (animationId) cancelAnimationFrame(animationId);
     if (recorder && recorder.state !== "inactive") {
       try { recorder.stop(); } catch (_) {}
     }
-    if (combinedStream) combinedStream.getTracks().forEach(track => track.stop());
-    if (canvasStream) canvasStream.getTracks().forEach(track => track.stop());
-    if (stopSound) stopSound();
-    if (audioContext && audioContext.state !== "closed") {
-      try { await audioContext.close(); } catch (_) {}
-    }
+    [combinedStream, canvasStream, tabStream].filter(Boolean).forEach(stream =>
+      stream.getTracks().forEach(track => track.stop())
+    );
     btn.disabled = false;
   }
 }
+
 
 async function generateImage(){
 const prompt=document.getElementById("imagePrompt").value.trim();
