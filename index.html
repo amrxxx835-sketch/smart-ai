@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101827">
 <title>Smart AI - مساعدك الذكي</title>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#0b1220;color:#f1f5f9;font-family:Arial,sans-serif}
@@ -34,53 +33,25 @@ button{font-family:inherit;cursor:pointer}
 textarea{flex:1;min-width:0;resize:vertical;min-height:52px;max-height:130px;padding:14px;border-radius:12px;border:1px solid #40516d;background:#0b1525;color:white;font-size:15px}
 .send{background:#3976e8;color:white;border:0;border-radius:12px;padding:0 20px}
 .send:disabled{opacity:.5;cursor:wait}
-#imagePanel{display:none}
+#imagePanel,#videoPanel{display:none}
 #imagePanel textarea{width:100%;min-height:100px}
-
-/* إطار الصورة وزر التحميل */
-.image-result{
-  display:none;
-  position:relative;
-  width:100%;
-  max-width:550px;
-  margin:20px auto;
-}
-#resultImage{
-  display:block;
-  width:100%;
-  border-radius:14px;
-}
-.download-image-btn{
-  position:absolute;
-  top:10px;
-  left:10px;
-  z-index:2;
-  padding:10px 14px;
-  background:#3976e8;
-  color:white;
-  border:0;
-  border-radius:9px;
-  font-size:14px;
-  font-weight:bold;
-  box-shadow:0 2px 8px #0005;
-}
+.image-result{display:none;position:relative;width:100%;max-width:550px;margin:20px auto}
+#resultImage{display:block;width:100%;border-radius:14px}
+.download-image-btn{position:absolute;top:10px;left:10px;z-index:2;padding:10px 14px;background:#3976e8;color:white;border:0;border-radius:9px;font-size:14px;font-weight:bold;box-shadow:0 2px 8px #0005}
 .download-image-btn:hover{background:#285fca}
 .status{color:#9fb0c8;font-size:13px;margin-top:12px;min-height:20px}
-#videoPanel{display:none}
 #videoPanel textarea{width:100%;min-height:110px}
 .video-result{display:none;margin:18px auto;max-width:650px}
 .video-result video{display:block;width:100%;border-radius:14px;background:#000}
 .download-video-btn{display:inline-block;margin-top:10px;padding:11px 16px;border:0;border-radius:9px;background:#3976e8;color:#fff;text-decoration:none}
 footer{text-align:center;color:#75849b;padding:25px;font-size:13px}
-
 @media(max-width:650px){
-  .layout{grid-template-columns:1fr}
-  .sidebar{order:2}
-  #chat{height:55vh}
-  .logo{font-size:19px}
-  .send{padding:0 13px}
+.layout{grid-template-columns:1fr}
+.sidebar{order:2}
+#chat{height:55vh}
+.logo{font-size:19px}
+.send{padding:0 13px}
 }
-
 .auth-wrap{max-width:460px;margin:36px auto;padding:0 15px}
 .auth-card{background:#111c2e;border:1px solid #293953;border-radius:18px;padding:24px;box-shadow:0 14px 36px #0003}
 .auth-card h2{margin:0 0 8px;text-align:center}
@@ -108,130 +79,125 @@ footer{text-align:center;color:#75849b;padding:25px;font-size:13px}
 @media(max-width:650px){.auth-wrap{margin:22px auto}.auth-card{padding:19px}.support-submit{width:100%}}
 </style>
 </head>
-
 <body>
 <header>
-  <div class="logo">✨ Smart AI</div>
-  <div id="userBar" class="user-bar" style="display:none">
-    <span id="userEmail"></span>
-    <button id="logoutBtn" type="button">تسجيل الخروج</button>
-  </div>
+<div class="logo">✨ Smart AI</div>
+<div id="userBar" class="user-bar" style="display:none">
+<span id="userEmail"></span>
+<button id="logoutBtn" type="button">تسجيل الخروج</button>
+</div>
 </header>
 
 <section class="auth-wrap" id="authWrap" style="display:none">
-  <div class="auth-card">
-    <h2 id="authTitle">تسجيل الدخول إلى Smart AI</h2>
-    <p class="auth-subtitle">سجّل الدخول بالبريد الإلكتروني أو حساب Google للمتابعة.</p>
-    <form id="authForm">
-      <label class="auth-field"><span>البريد الإلكتروني</span>
-        <input id="authEmail" type="email" autocomplete="email" required placeholder="name@example.com">
-      </label>
-      <label class="auth-field"><span>كلمة المرور</span>
-        <input id="authPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="6 أحرف على الأقل">
-      </label>
-      <button class="auth-button" id="authSubmitBtn" type="submit">تسجيل الدخول</button>
-    </form>
-    <button class="auth-link" id="forgotPasswordBtn" type="button">نسيت كلمة المرور؟</button>
-    <button class="auth-button google" id="googleSignInBtn" type="button">🌐 المتابعة باستخدام Google</button>
-    <button class="auth-button" id="guestSignInBtn" type="button" style="background:#26364f">المتابعة بلا تسجيل</button>
-    <button class="auth-link" id="toggleAuthModeBtn" type="button">إنشاء حساب جديد</button>
-    <div class="auth-message" id="authMessage" role="status" aria-live="polite"></div>
-  </div>
+<div class="auth-card">
+<h2 id="authTitle">تسجيل الدخول إلى Smart AI</h2>
+<p class="auth-subtitle">سجّل الدخول بالبريد الإلكتروني أو حساب Google للمتابعة.</p>
+<form id="authForm">
+<label class="auth-field"><span>البريد الإلكتروني</span>
+<input id="authEmail" type="email" autocomplete="email" required placeholder="name@example.com">
+</label>
+<label class="auth-field"><span>كلمة المرور</span>
+<input id="authPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="6 أحرف على الأقل">
+</label>
+<button class="auth-button" id="authSubmitBtn" type="submit">تسجيل الدخول</button>
+</form>
+<button class="auth-link" id="forgotPasswordBtn" type="button">نسيت كلمة المرور؟</button>
+<button class="auth-button google" id="googleSignInBtn" type="button">🌐 المتابعة باستخدام Google</button>
+<button class="auth-button" id="guestSignInBtn" type="button" style="background:#26364f">المتابعة بلا تسجيل</button>
+<button class="auth-link" id="toggleAuthModeBtn" type="button">إنشاء حساب جديد</button>
+<div class="auth-message" id="authMessage" role="status" aria-live="polite"></div>
+</div>
 </section>
 
 <main id="appMain" style="display:none">
 <div class="layout">
-
 <aside class="sidebar">
-  <h3>💬 المحادثات</h3>
-  <button class="action primary" onclick="newChat()">＋ محادثة جديدة</button>
-  <button class="action" onclick="showPanel('chat')">الدردشة</button>
-  <button class="action" onclick="showPanel('image')">🎨 توليد الصور</button>
-  <button class="action" onclick="showPanel('video')">🎬 توليد الفيديوهات</button>
-  <button class="action" onclick="showPanel('support')">🛟 الدعم الفني</button>
-  <h3>📚 السجل</h3>
-  <div id="historyList"></div>
-  <button class="action" onclick="clearAll()">مسح كل المحادثات</button>
+<h3>💬 المحادثات</h3>
+<button class="action primary" onclick="newChat()">＋ محادثة جديدة</button>
+<button class="action" onclick="showPanel('chat')">الدردشة</button>
+<button class="action" onclick="showPanel('image')">🎨 توليد الصور</button>
+<button class="action" onclick="showPanel('video')">🎬 توليد الفيديوهات</button>
+<button class="action" onclick="showPanel('support')">🛟 الدعم الفني</button>
+<h3>📚 السجل</h3>
+<div id="historyList"></div>
+<button class="action" onclick="clearAll()">مسح كل المحادثات</button>
 </aside>
 
 <div>
-  <div class="tabs">
-    <button id="chatTab" class="active" onclick="showPanel('chat')">💬 الدردشة</button>
-    <button id="imageTab" onclick="showPanel('image')">🎨 توليد الصور</button>
-    <button id="videoTab" onclick="showPanel('video')">🎬 الفيديو</button>
-    <button id="supportTab" onclick="showPanel('support')">🛟 الدعم</button>
-  </div>
-
-  <section class="panel" id="chatPanel">
-    <div id="chat"></div>
-    <div class="input-area">
-      <textarea id="message" placeholder="اكتب سؤالك هنا..." rows="2"></textarea>
-      <button class="send" id="sendBtn" onclick="sendMessage()">إرسال</button>
-    </div>
-    <div class="status" id="chatStatus"></div>
-  </section>
-
-  <section class="panel" id="imagePanel">
-    <h3>🎨 إنشاء صورة بالذكاء الاصطناعي</h3>
-    <p>اكتب وصف الصورة التي تريد إنشاءها.</p>
-    <textarea id="imagePrompt" placeholder="مثال: مدينة مستقبلية وقت الغروب..."></textarea>
-
-    <button class="send" style="padding:13px 22px;margin-top:12px" id="imageBtn" onclick="generateImage()">
-      إنشاء الصورة
-    </button>
-
-    <div class="status" id="imageStatus"></div>
-
-    <div class="image-result" id="imageResultWrap">
-      <button class="download-image-btn" onclick="downloadImage()">
-        ⬇ تحميل الصورة
-      </button>
-      <img id="resultImage" alt="الصورة المنشأة">
-    </div>
-  </section>
-
-  <section class="panel" id="videoPanel">
-    <h3>🎬 إنشاء فيديو بالذكاء الاصطناعي</h3>
-    <p>ينشئ صورة واحدة بالذكاء الاصطناعي، ثم يستخدمها في أربع لقطات افتراضية بحركة كاميرا وانتقالات. بدون موسيقى أو صوت.</p>
-    <textarea id="videoPrompt" maxlength="1500" placeholder="مثال: رحلة سينمائية داخل مدينة مستقبلية..."></textarea>
-    <button class="send" style="padding:13px 22px;margin-top:12px" id="videoBtn" onclick="generateVideo()">إنشاء الفيديو</button>
-    <div class="status" id="videoStatus">الفيديو حوالي 18 ثانية باستخدام طلب صورة واحد، بدون موسيقى أو صوت.</div>
-    <div class="video-result" id="videoResult">
-      <video id="resultVideo" controls playsinline></video>
-      <a class="download-video-btn" id="downloadVideo" href="#" target="_blank" rel="noopener">⬇ تحميل الفيديو (WebM)</a>
-    </div>
-  </section>
-
-  <section class="panel" id="supportPanel" style="display:none">
-    <h3>🛟 الدعم الفني - Smart AI</h3>
-    <p class="support-note">واجهتك مشكلة؟ اكتب تفاصيلها، وسنفتح لك رسالة جاهزة في Gmail لإرسالها بنفسك إلى فريق الدعم. لا تكتب كلمة مرورك أو مفاتيح API أو أي بيانات سرية في البلاغ.</p>
-    <form class="support-form" id="supportForm">
-      <label>نوع المشكلة
-        <select name="category" required>
-          <option value="">اختر نوع المشكلة</option>
-          <option value="تسجيل الدخول والحسابات">تسجيل الدخول والحسابات</option>
-          <option value="الدردشة الذكية">الدردشة الذكية</option>
-          <option value="توليد الصور">توليد الصور</option>
-          <option value="توليد الفيديو">توليد الفيديو</option>
-          <option value="مشكلة أخرى">مشكلة أخرى</option>
-        </select>
-      </label>
-      <label>عنوان المشكلة
-        <input name="subject" type="text" maxlength="120" required placeholder="مثال: لا أستطيع تسجيل الدخول">
-      </label>
-      <label>بريدك الإلكتروني للرد عليك (اختياري)
-        <input name="email" type="email" maxlength="160" placeholder="name@example.com">
-      </label>
-      <label>تفاصيل المشكلة
-        <textarea name="message" maxlength="3000" required placeholder="اشرح ما حدث، وما الخطوة التي كنت تقوم بها..."></textarea>
-      </label>
-      <button class="support-submit" id="supportSubmitBtn" type="submit">فتح رسالة الدعم في Gmail</button>
-    </form>
-    <div class="support-status" id="supportStatus" role="status" aria-live="polite"></div>
-    <p class="support-note">بعد فتح Gmail، راجع الرسالة ثم اضغط «إرسال». لن يُرسل البلاغ قبل ضغطك على زر الإرسال في Gmail.</p>
-  </section>
+<div class="tabs">
+<button id="chatTab" class="active" onclick="showPanel('chat')">💬 الدردشة</button>
+<button id="imageTab" onclick="showPanel('image')">🎨 توليد الصور</button>
+<button id="videoTab" onclick="showPanel('video')">🎬 الفيديو</button>
+<button id="supportTab" onclick="showPanel('support')">🛟 الدعم</button>
 </div>
 
+<section class="panel" id="chatPanel">
+<div id="chat"></div>
+<div class="input-area">
+<textarea id="message" placeholder="اكتب سؤالك هنا..." rows="2"></textarea>
+<button class="send" id="sendBtn" onclick="sendMessage()">إرسال</button>
+</div>
+<div class="status" id="chatStatus"></div>
+</section>
+
+<section class="panel" id="imagePanel">
+<h3>🎨 إنشاء صورة بالذكاء الاصطناعي</h3>
+<p>اكتب وصف الصورة التي تريد إنشاءها.</p>
+<textarea id="imagePrompt" placeholder="مثال: مدينة مستقبلية وقت الغروب..."></textarea>
+<button class="send" style="padding:13px 22px;margin-top:12px" id="imageBtn" onclick="generateImage()">إنشاء الصورة</button>
+<div class="status" id="imageStatus"></div>
+<div class="image-result" id="imageResultWrap">
+<button class="download-image-btn" onclick="downloadImage()">⬇ تحميل الصورة</button>
+<img id="resultImage" alt="الصورة المنشأة">
+</div>
+</section>
+
+<section class="panel" id="videoPanel">
+<h3>🎬 إنشاء فيديو حقيقي بالذكاء الاصطناعي</h3>
+<p>اكتب وصف المشهد. سيُنشأ مقطع متحرك حقيقي مع صوت متزامن، وليس عرض صور ثابتة.</p>
+<textarea id="videoPrompt" maxlength="1500" placeholder="مثال: مشهد سينمائي لمدينة مستقبلية وقت الغروب، سيارات تمر في الشوارع وأصوات المدينة..."></textarea>
+<label class="auth-field" style="margin-top:12px">
+<span>رمز تشغيل الفيديو</span>
+<input id="videoAccessCode" type="password" autocomplete="off" maxlength="160" placeholder="أدخِل الرمز الذي أعدّه صاحب حساب Cloudflare">
+</label>
+<p class="support-note">تنبيه: ميزة الفيديو مدفوعة. الإعداد الحالي يولّد 5 ثوانٍ بدقة 480p، وتكلفتها المنشورة التقريبية 0.25 دولار لكل محاولة مكتملة. لا تستخدمها إلا بعد موافقة صاحب حساب Cloudflare والتأكد من إعداد الرمز.</p>
+<button class="send" style="padding:13px 22px;margin-top:12px" id="videoBtn" onclick="generateVideo()">إنشاء فيديو (5 ثوانٍ)</button>
+<div class="status" id="videoStatus">الفيديو يتضمن حركة وصوتًا متزامنًا عند دعم النموذج لذلك.</div>
+<div class="video-result" id="videoResult">
+<video id="resultVideo" controls playsinline></video>
+<a class="download-video-btn" id="downloadVideo" href="#" target="_blank" rel="noopener noreferrer">⬇ فتح الفيديو في صفحة جديدة</a>
+</div>
+</section>
+
+<section class="panel" id="supportPanel" style="display:none">
+<h3>🛟 الدعم الفني - Smart AI</h3>
+<p class="support-note">واجهتك مشكلة؟ اكتب تفاصيلها، وسنفتح لك رسالة جاهزة في Gmail لإرسالها بنفسك إلى فريق الدعم. لا تكتب كلمة مرورك أو مفاتيح API أو أي بيانات سرية في البلاغ.</p>
+<form class="support-form" id="supportForm">
+<label>نوع المشكلة
+<select name="category" required>
+<option value="">اختر نوع المشكلة</option>
+<option value="تسجيل الدخول والحسابات">تسجيل الدخول والحسابات</option>
+<option value="الدردشة الذكية">الدردشة الذكية</option>
+<option value="توليد الصور">توليد الصور</option>
+<option value="توليد الفيديو">توليد الفيديو</option>
+<option value="مشكلة أخرى">مشكلة أخرى</option>
+</select>
+</label>
+<label>عنوان المشكلة
+<input name="subject" type="text" maxlength="120" required placeholder="مثال: لا أستطيع تسجيل الدخول">
+</label>
+<label>بريدك الإلكتروني للرد عليك (اختياري)
+<input name="email" type="email" maxlength="160" placeholder="name@example.com">
+</label>
+<label>تفاصيل المشكلة
+<textarea name="message" maxlength="3000" required placeholder="اشرح ما حدث، وما الخطوة التي كنت تقوم بها..."></textarea>
+</label>
+<button class="support-submit" id="supportSubmitBtn" type="submit">فتح رسالة الدعم في Gmail</button>
+</form>
+<div class="support-status" id="supportStatus" role="status" aria-live="polite"></div>
+<p class="support-note">بعد فتح Gmail، راجع الرسالة ثم اضغط «إرسال». لن يُرسل البلاغ قبل ضغطك على زر الإرسال في Gmail.</p>
+</section>
+</div>
 </div>
 </main>
 
@@ -240,922 +206,497 @@ footer{text-align:center;color:#75849b;padding:25px;font-size:13px}
 <script>
 const API_BASE="https://dry-wildflower-3bf0smart-ai-api.amrxxx835.workers.dev";
 let STORAGE_KEY=null;
-
 let chats=[];
 let currentId=null;
 let history=[];
 let busy=false;
 
 function saveChats(){
-  if(!STORAGE_KEY)return;
-  try{
-    localStorage.setItem(STORAGE_KEY,JSON.stringify(chats));
-  }catch(e){
-    document.getElementById("chatStatus").textContent="تعذر حفظ المحادثات في المتصفح.";
-  }
+if(!STORAGE_KEY)return;
+try{localStorage.setItem(STORAGE_KEY,JSON.stringify(chats))}
+catch(e){document.getElementById("chatStatus").textContent="تعذر حفظ المحادثات في المتصفح."}
 }
 
 function loadChats(){
-  if(!STORAGE_KEY)return;
-  try{
-    chats=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");
-  }catch(e){
-    chats=[];
-  }
-
-  if(!Array.isArray(chats))chats=[];
-
-  if(chats.length){
-    currentId=chats[0].id;
-    openChat(currentId);
-  }else{
-    newChat();
-  }
-
-  renderHistory();
+if(!STORAGE_KEY)return;
+try{chats=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]")}
+catch(e){chats=[]}
+if(!Array.isArray(chats))chats=[];
+if(chats.length){currentId=chats[0].id;openChat(currentId)}
+else{newChat()}
+renderHistory();
 }
 
-function getCurrent(){
-  return chats.find(c=>c.id===currentId);
-}
+function getCurrent(){return chats.find(c=>c.id===currentId)}
 
 function renderChat(){
-  const area=document.getElementById("chat");
-  area.innerHTML="";
-
-  const current=getCurrent();
-
-  if(!current || !current.messages.length){
-    addMessage("أهلاً بك في Smart AI! 👋\nأنا مساعدك الذكي. اسألني عن الدراسة أو البرمجة أو التكنولوجيا أو أي موضوع مفيد.","ai",false);
-  }else{
-    current.messages.forEach(m=>{
-      if(m.type==="image"){
-        addMessage(m.text||"🖼️ صورة تم إنشاؤها في محادثة سابقة","ai",false);
-      }else{
-        addMessage(m.text,m.type,false);
-      }
-    });
-  }
-
-  area.scrollTop=area.scrollHeight;
-  history=[];
-
-  if(current){
-    current.messages.forEach(m=>{
-      history.push({
-        role:m.type==="user"?"user":"assistant",
-        content:m.text
-      });
-    });
-  }
-
-  history=history.slice(-20);
+const area=document.getElementById("chat");
+area.innerHTML="";
+const current=getCurrent();
+if(!current||!current.messages.length){
+addMessage("أهلاً بك في Smart AI! 👋\nأنا مساعدك الذكي. اسألني عن الدراسة أو البرمجة أو التكنولوجيا أو أي موضوع مفيد.","ai",false);
+}else{
+current.messages.forEach(m=>{
+if(m.type==="image"){addMessage(m.text||"🖼️ صورة تم إنشاؤها في محادثة سابقة","ai",false)}
+else{addMessage(m.text,m.type,false)}
+});
+}
+area.scrollTop=area.scrollHeight;
+history=[];
+if(current){current.messages.forEach(m=>history.push({role:m.type==="user"?"user":"assistant",content:m.text}))}
+history=history.slice(-20);
 }
 
 function addMessage(text,type,store=true){
-  const area=document.getElementById("chat");
-  const div=document.createElement("div");
-
-  div.className="msg "+type;
-  div.textContent=text;
-  area.appendChild(div);
-  area.scrollTop=area.scrollHeight;
-
-  if(store){
-    const current=getCurrent();
-
-    if(current){
-      current.messages.push({text,type});
-      current.updated=Date.now();
-      saveChats();
-      renderHistory();
-    }
-  }
-
-  return div;
+const area=document.getElementById("chat");
+const div=document.createElement("div");
+div.className="msg "+type;
+div.textContent=text;
+area.appendChild(div);
+area.scrollTop=area.scrollHeight;
+if(store){
+const current=getCurrent();
+if(current){
+current.messages.push({text,type});
+current.updated=Date.now();
+saveChats();
+renderHistory();
+}
+}
+return div;
 }
 
 function renderHistory(){
-  const list=document.getElementById("historyList");
-  list.innerHTML="";
-
-  chats.sort((a,b)=>b.updated-a.updated);
-
-  chats.forEach(c=>{
-    const row=document.createElement("div");
-    row.className="history-item";
-
-    const open=document.createElement("button");
-    open.textContent=c.title||"محادثة جديدة";
-    open.onclick=()=>openChat(c.id);
-
-    const del=document.createElement("button");
-    del.textContent="×";
-    del.title="حذف المحادثة";
-    del.onclick=()=>deleteChat(c.id);
-
-    row.append(open,del);
-    list.appendChild(row);
-  });
+const list=document.getElementById("historyList");
+list.innerHTML="";
+chats.sort((a,b)=>b.updated-a.updated);
+chats.forEach(c=>{
+const row=document.createElement("div");
+row.className="history-item";
+const open=document.createElement("button");
+open.textContent=c.title||"محادثة جديدة";
+open.onclick=()=>openChat(c.id);
+const del=document.createElement("button");
+del.textContent="×";
+del.title="حذف المحادثة";
+del.onclick=()=>deleteChat(c.id);
+row.append(open,del);
+list.appendChild(row);
+});
 }
 
 function newChat(){
-  const id=Date.now().toString()+"_"+Math.random().toString(36).slice(2,7);
-
-  chats.unshift({
-    id,
-    title:"محادثة جديدة",
-    messages:[],
-    updated:Date.now()
-  });
-
-  currentId=id;
-  saveChats();
-  renderChat();
-  renderHistory();
-
-  document.getElementById("chatStatus").textContent="محادثة جديدة";
-  showPanel("chat");
+const id=Date.now().toString()+"_"+Math.random().toString(36).slice(2,7);
+chats.unshift({id,title:"محادثة جديدة",messages:[],updated:Date.now()});
+currentId=id;
+saveChats();
+renderChat();
+renderHistory();
+document.getElementById("chatStatus").textContent="محادثة جديدة";
+showPanel("chat");
 }
 
-function openChat(id){
-  currentId=id;
-  renderChat();
-  renderHistory();
-  showPanel("chat");
-}
+function openChat(id){currentId=id;renderChat();renderHistory();showPanel("chat")}
 
 function deleteChat(id){
-  chats=chats.filter(c=>c.id!==id);
-
-  if(currentId===id){
-    currentId=null;
-
-    if(chats.length){
-      openChat(chats[0].id);
-    }else{
-      newChat();
-    }
-  }
-
-  saveChats();
-  renderHistory();
+chats=chats.filter(c=>c.id!==id);
+if(currentId===id){
+currentId=null;
+if(chats.length){openChat(chats[0].id)}
+else{newChat()}
+}
+saveChats();
+renderHistory();
 }
 
 function clearAll(){
-  if(!confirm("هل تريد حذف جميع المحادثات المحفوظة لهذا الحساب من هذا الجهاز؟"))return;
-
-  chats=[];
-  currentId=null;
-  if(STORAGE_KEY)localStorage.removeItem(STORAGE_KEY);
-  newChat();
+if(!confirm("هل تريد حذف جميع المحادثات المحفوظة لهذا الحساب من هذا الجهاز؟"))return;
+chats=[];
+currentId=null;
+if(STORAGE_KEY)localStorage.removeItem(STORAGE_KEY);
+newChat();
 }
 
 window.setAccountStorage=function(uid){
-  STORAGE_KEY="smart_ai_chats_v1_"+uid;
-  chats=[];
-  currentId=null;
-  history=[];
-  loadChats();
+STORAGE_KEY="smart_ai_chats_v1_"+uid;
+chats=[];
+currentId=null;
+history=[];
+loadChats();
 };
 
 function showPanel(panel){
-  document.getElementById("chatPanel").style.display=panel==="chat"?"block":"none";
-  document.getElementById("imagePanel").style.display=panel==="image"?"block":"none";
-  document.getElementById("videoPanel").style.display=panel==="video"?"block":"none";
-  document.getElementById("supportPanel").style.display=panel==="support"?"block":"none";
-
-  document.getElementById("chatTab").classList.toggle("active",panel==="chat");
-  document.getElementById("imageTab").classList.toggle("active",panel==="image");
-  document.getElementById("videoTab").classList.toggle("active",panel==="video");
-  document.getElementById("supportTab").classList.toggle("active",panel==="support");
+document.getElementById("chatPanel").style.display=panel==="chat"?"block":"none";
+document.getElementById("imagePanel").style.display=panel==="image"?"block":"none";
+document.getElementById("videoPanel").style.display=panel==="video"?"block":"none";
+document.getElementById("supportPanel").style.display=panel==="support"?"block":"none";
+document.getElementById("chatTab").classList.toggle("active",panel==="chat");
+document.getElementById("imageTab").classList.toggle("active",panel==="image");
+document.getElementById("videoTab").classList.toggle("active",panel==="video");
+document.getElementById("supportTab").classList.toggle("active",panel==="support");
 }
 
 function isImageRequest(text){
-  return /(ارسم|صمم|صمّم|أنشئ|انشئ|اعمل|ولّد|ولد|توليد).{0,45}(صورة|رسمة|رسم)|(صورة|رسمة)\s+(لـ|ل|عن)/i.test(text);
+return /(ارسم|صمم|صمّم|أنشئ|انشئ|اعمل|ولّد|ولد|توليد).{0,45}(صورة|رسمة|رسم)|(صورة|رسمة)\s+(لـ|ل|عن)/i.test(text);
 }
 
 function addImageToChat(src,current){
-  const area=document.getElementById("chat");
-  const wrap=document.createElement("div");
-
-  wrap.className="msg ai";
-
-  const img=document.createElement("img");
-  img.src=src;
-  img.alt="صورة أنشأها Smart AI";
-  img.style.cssText="display:block;width:100%;max-width:520px;border-radius:12px";
-
-  wrap.appendChild(img);
-  area.appendChild(wrap);
-  area.scrollTop=area.scrollHeight;
-
-  current.messages.push({
-    type:"image",
-    text:"🖼️ صورة تم إنشاؤها في هذه المحادثة"
-  });
-
-  current.updated=Date.now();
-  saveChats();
-  renderHistory();
+const area=document.getElementById("chat");
+const wrap=document.createElement("div");
+wrap.className="msg ai";
+const img=document.createElement("img");
+img.src=src;
+img.alt="صورة أنشأها Smart AI";
+img.style.cssText="display:block;width:100%;max-width:520px;border-radius:12px";
+wrap.appendChild(img);
+area.appendChild(wrap);
+area.scrollTop=area.scrollHeight;
+current.messages.push({type:"image",text:"🖼️ صورة تم إنشاؤها في هذه المحادثة"});
+current.updated=Date.now();
+saveChats();
+renderHistory();
 }
 
-/* تحميل الصورة إلى جهاز المستخدم */
 async function downloadImage(){
-  const img=document.getElementById("resultImage");
-
-  if(!img.src){
-    alert("لا توجد صورة لتحميلها.");
-    return;
-  }
-
-  try{
-    const response=await fetch(img.src);
-
-    if(!response.ok){
-      throw new Error("تعذر تجهيز الصورة للتحميل.");
-    }
-
-    const blob=await response.blob();
-    const objectURL=URL.createObjectURL(blob);
-
-    const link=document.createElement("a");
-    link.href=objectURL;
-    link.download="Smart-AI-Image.png";
-
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-
-    setTimeout(()=>{
-      URL.revokeObjectURL(objectURL);
-    },1000);
-
-  }catch(error){
-    alert("لم يتم تحميل الصورة: "+error.message);
-  }
+const img=document.getElementById("resultImage");
+if(!img.src){alert("لا توجد صورة لتحميلها.");return}
+try{
+const response=await fetch(img.src);
+if(!response.ok)throw new Error("تعذر تجهيز الصورة للتحميل.");
+const blob=await response.blob();
+const objectURL=URL.createObjectURL(blob);
+const link=document.createElement("a");
+link.href=objectURL;
+link.download="Smart-AI-Image.png";
+document.body.appendChild(link);
+link.click();
+link.remove();
+setTimeout(()=>URL.revokeObjectURL(objectURL),1000);
+}catch(error){alert("لم يتم تحميل الصورة: "+error.message)}
 }
 
 async function sendMessage(){
-  if(busy)return;
-
-  const input=document.getElementById("message");
-  const btn=document.getElementById("sendBtn");
-  const status=document.getElementById("chatStatus");
-  const message=input.value.trim();
-
-  if(!message)return;
-
-  const current=getCurrent();
-  if(!current)return;
-
-  const oldHistory=history.slice();
-
-  addMessage(message,"user");
-
-  if(current.messages.filter(m=>m.type==="user").length===1){
-    current.title=message.slice(0,35);
-    saveChats();
-    renderHistory();
-  }
-
-  input.value="";
-  busy=true;
-  btn.disabled=true;
-  status.textContent="Smart AI يفكر الآن...";
-
-  try{
-    const response=await fetch(API_BASE,{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({
-        action:"chat",
-        message,
-        history:oldHistory
-      })
-    });
-
-    const data=await response.json();
-
-    if(!response.ok||!data.success){
-      throw new Error(data.details||data.error||"تعذر الحصول على رد");
-    }
-
-    if(currentId===current.id){
-      addMessage(data.reply,"ai");
-
-      if(isImageRequest(message)){
-        status.textContent="تم الرد. جاري إنشاء الصورة الآن...";
-
-        const imageResponse=await fetch(API_BASE,{
-          method:"POST",
-          headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({
-            action:"image",
-            prompt:message
-          })
-        });
-
-        const imageData=await imageResponse.json();
-
-        if(!imageResponse.ok||!imageData.success||!imageData.image){
-          throw new Error(imageData.details||imageData.error||"تعذر إنشاء الصورة");
-        }
-
-        addImageToChat(imageData.image,current);
-        status.textContent="تم إنشاء الصورة بنجاح ✅";
-
-      }else{
-        status.textContent="تم الرد بنجاح ✅";
-      }
-    }
-
-  }catch(error){
-    if(currentId===current.id){
-      addMessage("حصلت مشكلة في الاتصال: "+error.message,"ai");
-      status.textContent="تعذر الاتصال بالخادم.";
-    }
-
-  }finally{
-    busy=false;
-    btn.disabled=false;
-    input.focus();
-  }
+if(busy)return;
+const input=document.getElementById("message");
+const btn=document.getElementById("sendBtn");
+const status=document.getElementById("chatStatus");
+const message=input.value.trim();
+if(!message)return;
+const current=getCurrent();
+if(!current)return;
+const oldHistory=history.slice();
+addMessage(message,"user");
+if(current.messages.filter(m=>m.type==="user").length===1){
+current.title=message.slice(0,35);
+saveChats();
+renderHistory();
 }
-
-
-const supportForm = document.getElementById("supportForm");
-const supportSubmitBtn = document.getElementById("supportSubmitBtn");
-const supportStatus = document.getElementById("supportStatus");
-
-supportForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-
-  if (!supportForm.reportValidity()) return;
-
-  const formData = new FormData(supportForm);
-  const report = Object.fromEntries(formData.entries());
-
-  const recipient = "amrxxx835@gmail.com";
-  const subject = "بلاغ دعم فني جديد - Smart AI: " + report.subject;
-  const message = [
-    "بلاغ دعم فني جديد من Smart AI",
-    "",
-    "نوع المشكلة: " + report.category,
-    "عنوان المشكلة: " + report.subject,
-    "بريد المستخدم للرد: " + (report.email || "لم يذكر المستخدم بريده"),
-    "",
-    "تفاصيل المشكلة:",
-    report.message
-  ].join("\n");
-
-  const gmailUrl =
-    "https://mail.google.com/mail/?view=cm&fs=1" +
-    "&to=" + encodeURIComponent(recipient) +
-    "&su=" + encodeURIComponent(subject) +
-    "&body=" + encodeURIComponent(message);
-
-  const link = document.createElement("a");
-  link.href = gmailUrl;
-  link.target = "_blank";
-  link.rel = "noopener noreferrer";
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-
-  supportStatus.textContent =
-    "فتحنا لك رسالة جاهزة في Gmail. راجع التفاصيل واضغط «إرسال» لإرسال البلاغ.";
-  supportStatus.style.color = "#86efac";
+input.value="";
+busy=true;
+btn.disabled=true;
+status.textContent="Smart AI يفكر الآن...";
+try{
+const response=await fetch(API_BASE,{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({action:"chat",message,history:oldHistory})
 });
-function drawKenBurns(ctx, image, progress, alpha = 1, sceneIndex = 0) {
-  const width = ctx.canvas.width;
-  const height = ctx.canvas.height;
-  const p = Math.min(1, Math.max(0, progress));
-  const coverScale = Math.max(width / image.width, height / image.height);
-
-  // Each virtual scene uses a different crop and camera path from the same image.
-  const shots = [
-    { zoom: 1.08, extraZoom: 0.07, fromX: 0.18, toX: 0.72, fromY: 0.48, toY: 0.54 },
-    { zoom: 1.20, extraZoom: 0.04, fromX: 0.16, toX: 0.53, fromY: 0.34, toY: 0.60 },
-    { zoom: 1.30, extraZoom: 0.035, fromX: 0.78, toX: 0.43, fromY: 0.62, toY: 0.34 },
-    { zoom: 1.10, extraZoom: 0.09, fromX: 0.52, toX: 0.48, fromY: 0.24, toY: 0.72 }
-  ];
-
-  const shot = shots[sceneIndex % shots.length];
-  const zoom = shot.zoom + shot.extraZoom * p;
-  const drawWidth = image.width * coverScale * zoom;
-  const drawHeight = image.height * coverScale * zoom;
-  const extraX = Math.max(0, drawWidth - width);
-  const extraY = Math.max(0, drawHeight - height);
-  const focusX = shot.fromX + (shot.toX - shot.fromX) * p;
-  const focusY = shot.fromY + (shot.toY - shot.fromY) * p;
-  const x = -extraX * Math.min(1, Math.max(0, focusX));
-  const y = -extraY * Math.min(1, Math.max(0, focusY));
-
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.drawImage(image, x, y, drawWidth, drawHeight);
-  ctx.restore();
+const data=await response.json();
+if(!response.ok||!data.success)throw new Error(data.details||data.error||"تعذر الحصول على رد");
+if(currentId===current.id){
+addMessage(data.reply,"ai");
+if(isImageRequest(message)){
+status.textContent="تم الرد. جاري إنشاء الصورة الآن...";
+const imageResponse=await fetch(API_BASE,{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({action:"image",prompt:message})
+});
+const imageData=await imageResponse.json();
+if(!imageResponse.ok||!imageData.success||!imageData.image)throw new Error(imageData.details||imageData.error||"تعذر إنشاء الصورة");
+addImageToChat(imageData.image,current);
+status.textContent="تم إنشاء الصورة بنجاح ✅";
+}else{status.textContent="تم الرد بنجاح ✅"}
 }
+}catch(error){
+if(currentId===current.id){
+addMessage("حصلت مشكلة في الاتصال: "+error.message,"ai");
+status.textContent="تعذر الاتصال بالخادم.";
+}
+}finally{
+busy=false;
+btn.disabled=false;
+input.focus();
+}
+}
+
+const supportForm=document.getElementById("supportForm");
+const supportSubmitBtn=document.getElementById("supportSubmitBtn");
+const supportStatus=document.getElementById("supportStatus");
+
+supportForm.addEventListener("submit",(event)=>{
+event.preventDefault();
+if(!supportForm.reportValidity())return;
+const formData=new FormData(supportForm);
+const report=Object.fromEntries(formData.entries());
+const recipient="amrxxx835@gmail.com";
+const subject="بلاغ دعم فني جديد - Smart AI: "+report.subject;
+const message=[
+"بلاغ دعم فني جديد من Smart AI",
+"",
+"نوع المشكلة: "+report.category,
+"عنوان المشكلة: "+report.subject,
+"بريد المستخدم للرد: "+(report.email||"لم يذكر المستخدم بريده"),
+"",
+"تفاصيل المشكلة:",
+report.message
+].join("\n");
+const gmailUrl="https://mail.google.com/mail/?view=cm&fs=1"+
+"&to="+encodeURIComponent(recipient)+
+"&su="+encodeURIComponent(subject)+
+"&body="+encodeURIComponent(message);
+const link=document.createElement("a");
+link.href=gmailUrl;
+link.target="_blank";
+link.rel="noopener noreferrer";
+document.body.appendChild(link);
+link.click();
+link.remove();
+supportStatus.textContent="فتحنا لك رسالة جاهزة في Gmail. راجع التفاصيل واضغط «إرسال» لإرسال البلاغ.";
+supportStatus.style.color="#86efac";
+});
 
 async function generateVideo(){
-  const prompt = document.getElementById("videoPrompt").value.trim();
-  const btn = document.getElementById("videoBtn");
-  const status = document.getElementById("videoStatus");
-  const result = document.getElementById("videoResult");
-  const video = document.getElementById("resultVideo");
-  const download = document.getElementById("downloadVideo");
+const prompt=document.getElementById("videoPrompt").value.trim();
+const accessCode=document.getElementById("videoAccessCode").value.trim();
+const btn=document.getElementById("videoBtn");
+const status=document.getElementById("videoStatus");
+const result=document.getElementById("videoResult");
+const video=document.getElementById("resultVideo");
+const download=document.getElementById("downloadVideo");
 
-  if (!prompt) {
-    status.textContent = "اكتب وصف الفيديو أولاً.";
-    return;
-  }
+if(!prompt){status.textContent="اكتب وصف الفيديو أولاً.";return}
+if(!accessCode){status.textContent="أدخل رمز تشغيل الفيديو الذي أعدّه صاحب حساب Cloudflare.";return}
 
-  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
-    status.textContent = "متصفحك لا يدعم إنشاء الفيديو محليًا. جرّب Google Chrome أو Microsoft Edge على الكمبيوتر.";
-    return;
-  }
+btn.disabled=true;
+result.style.display="none";
+video.pause();
+video.removeAttribute("src");
+video.load();
+status.textContent="جاري إرسال طلب الفيديو... قد يستغرق الإنشاء بعض الوقت.";
 
-  const mimeType = [
-    "video/webm;codecs=vp9",
-    "video/webm;codecs=vp8",
-    "video/webm"
-  ].find(type => MediaRecorder.isTypeSupported(type));
-
-  if (!mimeType) {
-    status.textContent = "متصفحك لا يدعم صيغة تسجيل الفيديو المطلوبة. جرّب تحديث Chrome أو Edge.";
-    return;
-  }
-
-  btn.disabled = true;
-  result.style.display = "none";
-  video.pause();
-  video.removeAttribute("src");
-  video.load();
-  status.textContent = "جاري تجهيز مشاهد الفيديو...";
-
-  let mediaStream = null;
-
-  try {
-    // Generate one image only to reduce daily AI quota usage.
-    status.textContent = "جاري إنشاء صورة واحدة للفيديو...";
-
-    const scenePrompt =
-      prompt.slice(0, 1450) +
-      ". Create one detailed photorealistic cinematic widescreen 16:9 image. " +
-      "Compose the main subject and environment clearly with useful background details " +
-      "so different camera crops can be made from this same image. " +
-      "Natural realistic lighting, no captions, no random text, no logos.";
-
-    const response = await fetch(API_BASE, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "image",
-        prompt: scenePrompt
-      })
-    });
-
-    const data = await response.json();
-
-    if (!response.ok || !data.success || !data.image) {
-      throw new Error(
-        "تعذر إنشاء صورة الفيديو: " +
-        (data.details || data.error || "خدمة الصور لم تُرجع صورة.")
-      );
-    }
-
-    const image = await new Promise((resolve, reject) => {
-      const element = new Image();
-      element.onload = () => resolve(element);
-      element.onerror = () => reject(new Error("تعذر تحميل الصورة التي تم إنشاؤها."));
-      element.src = data.image;
-    });
-
-    // Reuse the same generated image in four different virtual camera shots.
-    const images = [image, image, image, image];
-
-    status.textContent = "تم إنشاء صورة واحدة. جاري تجهيز أربع لقطات بحركة كاميرا مختلفة...";
-
-    const canvas = document.createElement("canvas");
-    canvas.width = 854;
-    canvas.height = 480;
-
-    const ctx = canvas.getContext("2d", { alpha: false });
-    if (!ctx) {
-      throw new Error("المتصفح لم يستطع تجهيز مساحة رسم الفيديو.");
-    }
-
-    const sceneDuration = 5;
-    const transitionDuration = 0.8;
-    const sceneStep = sceneDuration - transitionDuration;
-    const totalDuration = sceneStep * (images.length - 1) + sceneDuration;
-    const frameRate = 24;
-
-    // Capture one frame at a time so the browser records the full sequence.
-    let videoStream = canvas.captureStream(0);
-    let videoTrack = videoStream.getVideoTracks()[0];
-
-    if (!videoTrack || typeof videoTrack.requestFrame !== "function") {
-      videoStream.getTracks().forEach(track => track.stop());
-      videoStream = canvas.captureStream(frameRate);
-      videoTrack = videoStream.getVideoTracks()[0];
-    }
-
-    mediaStream = videoStream;
-
-    const chunks = [];
-    const recorder = new MediaRecorder(mediaStream, {
-      mimeType,
-      videoBitsPerSecond: 1800000
-    });
-
-    const recordingFinished = new Promise((resolve, reject) => {
-      recorder.ondataavailable = event => {
-        if (event.data && event.data.size > 0) chunks.push(event.data);
-      };
-      recorder.onerror = event => {
-        reject(event.error || new Error("حدث خطأ أثناء تسجيل الفيديو."));
-      };
-      recorder.onstop = () => {
-        resolve(new Blob(chunks, { type: recorder.mimeType || mimeType }));
-      };
-    });
-
-    function drawFrame(elapsed) {
-      ctx.fillStyle = "#050914";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      const safeElapsed = Math.max(0, Math.min(totalDuration, elapsed));
-      const currentIndex = Math.min(
-        images.length - 1,
-        Math.floor(safeElapsed / sceneStep)
-      );
-      const localTime = safeElapsed - currentIndex * sceneStep;
-
-      if (currentIndex > 0 && localTime < transitionDuration) {
-        const fade = localTime / transitionDuration;
-        const previousProgress =
-          (sceneDuration - transitionDuration + localTime) / sceneDuration;
-
-        drawKenBurns(ctx, images[currentIndex - 1], previousProgress, 1, currentIndex - 1);
-        drawKenBurns(ctx, images[currentIndex], localTime / sceneDuration, fade, currentIndex);
-      } else {
-        drawKenBurns(ctx, images[currentIndex], localTime / sceneDuration, 1, currentIndex);
-      }
-
-      // Cinematic letterbox bars.
-      ctx.fillStyle = "rgba(0,0,0,0.28)";
-      ctx.fillRect(0, 0, canvas.width, 18);
-      ctx.fillRect(0, canvas.height - 18, canvas.width, 18);
-
-      // Subtle vignette around the frame.
-      const vignette = ctx.createRadialGradient(
-        canvas.width / 2, canvas.height / 2, canvas.height * 0.20,
-        canvas.width / 2, canvas.height / 2, canvas.width * 0.68
-      );
-      vignette.addColorStop(0, "rgba(0,0,0,0)");
-      vignette.addColorStop(1, "rgba(0,0,0,0.25)");
-      ctx.fillStyle = vignette;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-    }
-
-    status.textContent = "جاري تسجيل الفيديو بدون موسيقى...";
-    recorder.start(500);
-
-    await new Promise((resolve, reject) => {
-      const startedAt = performance.now();
-      const totalFrames = Math.ceil(totalDuration * frameRate);
-      let frameNumber = 0;
-
-      function renderNextFrame() {
-        try {
-          const elapsed = Math.min(
-            totalDuration,
-            frameNumber / frameRate
-          );
-
-          drawFrame(elapsed);
-
-          // Explicitly request each canvas frame where supported.
-          if (videoTrack && typeof videoTrack.requestFrame === "function") {
-            videoTrack.requestFrame();
-          }
-
-          frameNumber++;
-
-          if (frameNumber >= totalFrames) {
-            // Hold the final frame briefly so it is safely included.
-            drawFrame(totalDuration);
-
-            if (videoTrack && typeof videoTrack.requestFrame === "function") {
-              videoTrack.requestFrame();
-            }
-
-            setTimeout(() => {
-              if (recorder.state !== "inactive") recorder.stop();
-              resolve();
-            }, Math.ceil(1000 / frameRate));
-
-            return;
-          }
-
-          const nextFrameAt =
-            startedAt + (frameNumber * 1000) / frameRate;
-
-          setTimeout(
-            renderNextFrame,
-            Math.max(0, nextFrameAt - performance.now())
-          );
-
-        } catch (error) {
-          if (recorder.state !== "inactive") recorder.stop();
-          reject(error);
-        }
-      }
-
-      renderNextFrame();
-    });
-
-    const blob = await recordingFinished;
-    if (!blob || blob.size < 1000) {
-      throw new Error("ملف الفيديو الناتج فارغ أو غير مكتمل.");
-    }
-
-    if (window.smartAiVideoUrl) {
-      URL.revokeObjectURL(window.smartAiVideoUrl);
-    }
-
-    window.smartAiVideoUrl = URL.createObjectURL(blob);
-    video.src = window.smartAiVideoUrl;
-    video.load();
-
-    download.href = window.smartAiVideoUrl;
-    download.download = "Smart-AI-Video.webm";
-    download.textContent = "⬇ تحميل الفيديو (WebM)";
-    result.style.display = "block";
-
-    status.textContent =
-      "تم إنشاء الفيديو بنجاح باستخدام صورة واحدة وأربع حركات كاميرا! المدة المستهدفة حوالي " +
-      Math.round(totalDuration) +
-      " ثانية، بدون موسيقى أو صوت ✅";
-
-    try {
-      video.currentTime = 0;
-    } catch (_) {}
-
-  } catch (error) {
-    status.textContent = "لم يتم إنشاء الفيديو: " + error.message;
-  } finally {
-    if (mediaStream) {
-      mediaStream.getTracks().forEach(track => track.stop());
-    }
-    btn.disabled = false;
-  }
+try{
+const response=await fetch(API_BASE,{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({action:"video_generate",prompt,accessCode})
+});
+let data;
+try{data=await response.json()}
+catch{throw new Error("الخادم أرجع استجابة غير مفهومة. راجع نشر Worker.")}
+if(!response.ok||!data.success||!data.video)throw new Error(data.details||data.error||"تعذر إنشاء الفيديو");
+video.src=data.video;
+video.load();
+download.href=data.video;
+download.textContent="⬇ فتح الفيديو في صفحة جديدة";
+result.style.display="block";
+status.textContent="تم إنشاء الفيديو. شغّله من المشغل لسماع الصوت المتزامن إن كان موجودًا في الناتج. ✅";
+try{await video.play()}catch(_){}
+}catch(error){
+status.textContent="لم يتم إنشاء الفيديو: "+error.message;
+}finally{btn.disabled=false}
 }
 
 async function generateImage(){
-  const prompt=document.getElementById("imagePrompt").value.trim();
-  const btn=document.getElementById("imageBtn");
-  const status=document.getElementById("imageStatus");
-  const img=document.getElementById("resultImage");
-  const resultWrap=document.getElementById("imageResultWrap");
-
-  if(!prompt){
-    status.textContent="اكتب وصف الصورة أولاً.";
-    return;
-  }
-
-  btn.disabled=true;
-  status.textContent="جاري إنشاء الصورة...";
-  resultWrap.style.display="none";
-
-  try{
-    const response=await fetch(API_BASE,{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({
-        action:"image",
-        prompt
-      })
-    });
-
-    const data=await response.json();
-
-    if(!response.ok||!data.success||!data.image){
-      throw new Error(data.details||data.error||"تعذر إنشاء الصورة");
-    }
-
-    img.src=data.image;
-    resultWrap.style.display="block";
-    status.textContent="تم إنشاء الصورة بنجاح ✅";
-
-  }catch(error){
-    status.textContent="لم يتم إنشاء الصورة: "+error.message;
-
-  }finally{
-    btn.disabled=false;
-  }
+const prompt=document.getElementById("imagePrompt").value.trim();
+const btn=document.getElementById("imageBtn");
+const status=document.getElementById("imageStatus");
+const img=document.getElementById("resultImage");
+const resultWrap=document.getElementById("imageResultWrap");
+if(!prompt){status.textContent="اكتب وصف الصورة أولاً.";return}
+btn.disabled=true;
+status.textContent="جاري إنشاء الصورة...";
+resultWrap.style.display="none";
+try{
+const response=await fetch(API_BASE,{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({action:"image",prompt})
+});
+const data=await response.json();
+if(!response.ok||!data.success||!data.image)throw new Error(data.details||data.error||"تعذر إنشاء الصورة");
+img.src=data.image;
+resultWrap.style.display="block";
+status.textContent="تم إنشاء الصورة بنجاح ✅";
+}catch(error){
+status.textContent="لم يتم إنشاء الصورة: "+error.message;
+}finally{btn.disabled=false}
 }
 
 document.getElementById("message").addEventListener("keydown",e=>{
-  if(e.key==="Enter"&&!e.shiftKey){
-    e.preventDefault();
-    sendMessage();
-  }
+if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage()}
 });
-
 </script>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import {
-  getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
-  signInWithEmailAndPassword, sendPasswordResetEmail, signOut,
-  GoogleAuthProvider, signInWithPopup
+getAuth,onAuthStateChanged,createUserWithEmailAndPassword,
+signInWithEmailAndPassword,sendPasswordResetEmail,signOut,
+GoogleAuthProvider,signInWithPopup
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
-const firebaseConfig = {
-  apiKey: "AIzaSyAq3DZfiP1Uu7fwMN_3mMpTPRDaKyKl-tM",
-  authDomain: "smart-ai-e41e0.firebaseapp.com",
-  projectId: "smart-ai-e41e0",
-  storageBucket: "smart-ai-e41e0.firebasestorage.app",
-  messagingSenderId: "202952277638",
-  appId: "1:202952277638:web:6716be2447be75fd969b07"
+const firebaseConfig={
+apiKey:"AIzaSyAq3DZfiP1Uu7fwMN_3mMpTPRDaKyKl-tM",
+authDomain:"smart-ai-e41e0.firebaseapp.com",
+projectId:"smart-ai-e41e0",
+storageBucket:"smart-ai-e41e0.firebasestorage.app",
+messagingSenderId:"202952277638",
+appId:"1:202952277638:web:6716be2447be75fd969b07"
 };
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-auth.languageCode = "ar";
-const googleProvider = new GoogleAuthProvider();
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+auth.languageCode="ar";
+const googleProvider=new GoogleAuthProvider();
 
-const authWrap = document.getElementById("authWrap");
-const appMain = document.getElementById("appMain");
-const authForm = document.getElementById("authForm");
-const authEmail = document.getElementById("authEmail");
-const authPassword = document.getElementById("authPassword");
-const authTitle = document.getElementById("authTitle");
-const authSubmitBtn = document.getElementById("authSubmitBtn");
-const authMessage = document.getElementById("authMessage");
-const toggleAuthModeBtn = document.getElementById("toggleAuthModeBtn");
-const forgotPasswordBtn = document.getElementById("forgotPasswordBtn");
-const googleSignInBtn = document.getElementById("googleSignInBtn");
-const guestSignInBtn = document.getElementById("guestSignInBtn");
-const userBar = document.getElementById("userBar");
-const userEmail = document.getElementById("userEmail");
-const logoutBtn = document.getElementById("logoutBtn");
+const authWrap=document.getElementById("authWrap");
+const appMain=document.getElementById("appMain");
+const authForm=document.getElementById("authForm");
+const authEmail=document.getElementById("authEmail");
+const authPassword=document.getElementById("authPassword");
+const authTitle=document.getElementById("authTitle");
+const authSubmitBtn=document.getElementById("authSubmitBtn");
+const authMessage=document.getElementById("authMessage");
+const toggleAuthModeBtn=document.getElementById("toggleAuthModeBtn");
+const forgotPasswordBtn=document.getElementById("forgotPasswordBtn");
+const googleSignInBtn=document.getElementById("googleSignInBtn");
+const guestSignInBtn=document.getElementById("guestSignInBtn");
+const userBar=document.getElementById("userBar");
+const userEmail=document.getElementById("userEmail");
+const logoutBtn=document.getElementById("logoutBtn");
 
-let isSignUp = false;
-let guestMode = false;
+let isSignUp=false;
+let guestMode=false;
 
-function showAuthMessage(message, isError = true) {
-  authMessage.textContent = message;
-  authMessage.style.color = isError ? "#fbbf24" : "#86efac";
+function showAuthMessage(message,isError=true){
+authMessage.textContent=message;
+authMessage.style.color=isError?"#fbbf24":"#86efac";
 }
 
-function friendlyAuthError(error) {
-  const messages = {
-    "auth/invalid-email": "البريد الإلكتروني غير صحيح.",
-    "auth/user-not-found": "لا يوجد حساب بهذا البريد. أنشئ حسابًا جديدًا أولًا.",
-    "auth/wrong-password": "كلمة المرور غير صحيحة.",
-    "auth/invalid-credential": "بيانات الدخول غير صحيحة. راجع البريد وكلمة المرور.",
-    "auth/email-already-in-use": "هذا البريد مسجل بالفعل. سجّل الدخول بدلًا من إنشاء حساب جديد.",
-    "auth/weak-password": "كلمة المرور ضعيفة. استخدم 6 أحرف على الأقل.",
-    "auth/popup-closed-by-user": "أُغلقت نافذة Google قبل إكمال تسجيل الدخول.",
-    "auth/popup-blocked": "المتصفح منع نافذة Google. اسمح بالنوافذ المنبثقة لهذا الموقع ثم حاول مجددًا.",
-    "auth/unauthorized-domain": "نطاق الموقع غير مُضاف إلى Authorized domains في Firebase.",
-    "auth/operation-not-allowed": "طريقة تسجيل الدخول غير مفعّلة في إعدادات Firebase.",
-    "auth/network-request-failed": "تعذر الاتصال بالإنترنت. تحقق من الاتصال ثم حاول مجددًا.",
-    "auth/too-many-requests": "محاولات كثيرة خلال وقت قصير. حاول لاحقًا."
-  };
-  return messages[error.code] || "تعذر إكمال العملية. (" + (error.code || "unknown") + ")";
+function friendlyAuthError(error){
+const messages={
+"auth/invalid-email":"البريد الإلكتروني غير صحيح.",
+"auth/user-not-found":"لا يوجد حساب بهذا البريد. أنشئ حسابًا جديدًا أولًا.",
+"auth/wrong-password":"كلمة المرور غير صحيحة.",
+"auth/invalid-credential":"بيانات الدخول غير صحيحة. راجع البريد وكلمة المرور.",
+"auth/email-already-in-use":"هذا البريد مسجل بالفعل. سجّل الدخول بدلًا من إنشاء حساب جديد.",
+"auth/weak-password":"كلمة المرور ضعيفة. استخدم 6 أحرف على الأقل.",
+"auth/popup-closed-by-user":"أُغلقت نافذة Google قبل إكمال تسجيل الدخول.",
+"auth/popup-blocked":"المتصفح منع نافذة Google. اسمح بالنوافذ المنبثقة لهذا الموقع ثم حاول مجددًا.",
+"auth/unauthorized-domain":"نطاق الموقع غير مُضاف إلى Authorized domains في Firebase.",
+"auth/operation-not-allowed":"طريقة تسجيل الدخول غير مفعّلة في إعدادات Firebase.",
+"auth/network-request-failed":"تعذر الاتصال بالإنترنت. تحقق من الاتصال ثم حاول مجددًا.",
+"auth/too-many-requests":"محاولات كثيرة خلال وقت قصير. حاول لاحقًا."
+};
+return messages[error.code]||"تعذر إكمال العملية. ("+(error.code||"unknown")+")";
 }
 
-function setAuthMode(signUp) {
-  isSignUp = signUp;
-  authTitle.textContent = signUp ? "إنشاء حساب جديد" : "تسجيل الدخول إلى Smart AI";
-  authSubmitBtn.textContent = signUp ? "إنشاء الحساب" : "تسجيل الدخول";
-  toggleAuthModeBtn.textContent = signUp
-    ? "لديك حساب بالفعل؟ تسجيل الدخول"
-    : "إنشاء حساب جديد";
-  authPassword.autocomplete = signUp ? "new-password" : "current-password";
-  forgotPasswordBtn.style.display = signUp ? "none" : "block";
-  showAuthMessage("");
+function setAuthMode(signUp){
+isSignUp=signUp;
+authTitle.textContent=signUp?"إنشاء حساب جديد":"تسجيل الدخول إلى Smart AI";
+authSubmitBtn.textContent=signUp?"إنشاء الحساب":"تسجيل الدخول";
+toggleAuthModeBtn.textContent=signUp?"لديك حساب بالفعل؟ تسجيل الدخول":"إنشاء حساب جديد";
+authPassword.autocomplete=signUp?"new-password":"current-password";
+forgotPasswordBtn.style.display=signUp?"none":"block";
+showAuthMessage("");
 }
 
-toggleAuthModeBtn.addEventListener("click", () => setAuthMode(!isSignUp));
+toggleAuthModeBtn.addEventListener("click",()=>setAuthMode(!isSignUp));
 
-authForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const email = authEmail.value.trim();
-  const password = authPassword.value;
-  if (!email || !password) {
-    showAuthMessage("اكتب البريد الإلكتروني وكلمة المرور.");
-    return;
-  }
-  if (password.length < 6) {
-    showAuthMessage("كلمة المرور لازم تكون 6 أحرف على الأقل.");
-    return;
-  }
-  authSubmitBtn.disabled = true;
-  showAuthMessage(isSignUp ? "جاري إنشاء الحساب..." : "جاري تسجيل الدخول...", false);
-  try {
-    if (isSignUp) {
-      await createUserWithEmailAndPassword(auth, email, password);
-    } else {
-      await signInWithEmailAndPassword(auth, email, password);
-    }
-  } catch (error) {
-    showAuthMessage(friendlyAuthError(error));
-  } finally {
-    authSubmitBtn.disabled = false;
-  }
+authForm.addEventListener("submit",async(event)=>{
+event.preventDefault();
+const email=authEmail.value.trim();
+const password=authPassword.value;
+if(!email||!password){showAuthMessage("اكتب البريد الإلكتروني وكلمة المرور.");return}
+if(password.length<6){showAuthMessage("كلمة المرور لازم تكون 6 أحرف على الأقل.");return}
+authSubmitBtn.disabled=true;
+showAuthMessage(isSignUp?"جاري إنشاء الحساب...":"جاري تسجيل الدخول...",false);
+try{
+if(isSignUp){await createUserWithEmailAndPassword(auth,email,password)}
+else{await signInWithEmailAndPassword(auth,email,password)}
+}catch(error){showAuthMessage(friendlyAuthError(error))}
+finally{authSubmitBtn.disabled=false}
 });
 
-googleSignInBtn.addEventListener("click", async () => {
-  googleSignInBtn.disabled = true;
-  showAuthMessage("جاري فتح تسجيل الدخول باستخدام Google...", false);
-  try {
-    await signInWithPopup(auth, googleProvider);
-  } catch (error) {
-    showAuthMessage(friendlyAuthError(error));
-  } finally {
-    googleSignInBtn.disabled = false;
-  }
+googleSignInBtn.addEventListener("click",async()=>{
+googleSignInBtn.disabled=true;
+showAuthMessage("جاري فتح تسجيل الدخول باستخدام Google...",false);
+try{await signInWithPopup(auth,googleProvider)}
+catch(error){showAuthMessage(friendlyAuthError(error))}
+finally{googleSignInBtn.disabled=false}
 });
 
-forgotPasswordBtn.addEventListener("click", async () => {
-  const email = authEmail.value.trim();
-  if (!email) {
-    showAuthMessage("اكتب بريدك الإلكتروني أولًا، ثم اضغط نسيت كلمة المرور.");
-    authEmail.focus();
-    return;
-  }
-  forgotPasswordBtn.disabled = true;
-  try {
-    await sendPasswordResetEmail(auth, email);
-    showAuthMessage("لو كان البريد مسجلًا، هيوصلك رابط لإعادة تعيين كلمة المرور. راجع صندوق الوارد والرسائل غير المرغوب فيها.", false);
-  } catch (error) {
-    showAuthMessage(friendlyAuthError(error));
-  } finally {
-    forgotPasswordBtn.disabled = false;
-  }
+forgotPasswordBtn.addEventListener("click",async()=>{
+const email=authEmail.value.trim();
+if(!email){showAuthMessage("اكتب بريدك الإلكتروني أولًا، ثم اضغط نسيت كلمة المرور.");authEmail.focus();return}
+forgotPasswordBtn.disabled=true;
+try{
+await sendPasswordResetEmail(auth,email);
+showAuthMessage("لو كان البريد مسجلًا، هيوصلك رابط لإعادة تعيين كلمة المرور. راجع صندوق الوارد والرسائل غير المرغوب فيها.",false);
+}catch(error){showAuthMessage(friendlyAuthError(error))}
+finally{forgotPasswordBtn.disabled=false}
 });
 
-guestSignInBtn.addEventListener("click", () => {
-  guestMode = true;
-  authWrap.style.display = "none";
-  appMain.style.display = "block";
-  userBar.style.display = "flex";
-  userEmail.textContent = "تستخدم Smart AI كزائر";
-  logoutBtn.textContent = "تسجيل الدخول";
-  window.setAccountStorage("guest");
+guestSignInBtn.addEventListener("click",()=>{
+guestMode=true;
+authWrap.style.display="none";
+appMain.style.display="block";
+userBar.style.display="flex";
+userEmail.textContent="تستخدم Smart AI كزائر";
+logoutBtn.textContent="تسجيل الدخول";
+window.setAccountStorage("guest");
 });
 
-logoutBtn.addEventListener("click", async () => {
-  if (guestMode) {
-    guestMode = false;
-    authWrap.style.display = "block";
-    appMain.style.display = "none";
-    userBar.style.display = "none";
-    logoutBtn.textContent = "تسجيل الخروج";
-    showAuthMessage("سجّل الدخول أو أنشئ حسابًا للمتابعة.", false);
-    return;
-  }
-
-  logoutBtn.disabled = true;
-  try {
-    await signOut(auth);
-  } catch (error) {
-    alert(friendlyAuthError(error));
-  } finally {
-    logoutBtn.disabled = false;
-  }
+logoutBtn.addEventListener("click",async()=>{
+if(guestMode){
+guestMode=false;
+authWrap.style.display="block";
+appMain.style.display="none";
+userBar.style.display="none";
+logoutBtn.textContent="تسجيل الخروج";
+showAuthMessage("سجّل الدخول أو أنشئ حسابًا للمتابعة.",false);
+return;
+}
+logoutBtn.disabled=true;
+try{await signOut(auth)}
+catch(error){alert(friendlyAuthError(error))}
+finally{logoutBtn.disabled=false}
 });
 
-onAuthStateChanged(auth, (user) => {
-  if (user) {
-    guestMode = false;
-    authWrap.style.display = "none";
-    appMain.style.display = "block";
-    userBar.style.display = "flex";
-    userEmail.textContent = user.displayName || user.email || "حساب Smart AI";
-    logoutBtn.textContent = "تسجيل الخروج";
-    window.setAccountStorage(user.uid);
-  } else if (guestMode) {
-    authWrap.style.display = "none";
-    appMain.style.display = "block";
-    userBar.style.display = "flex";
-    userEmail.textContent = "تستخدم Smart AI كزائر";
-    logoutBtn.textContent = "تسجيل الدخول";
-  } else {
-    authWrap.style.display = "block";
-    appMain.style.display = "none";
-    userBar.style.display = "none";
-    userEmail.textContent = "";
-    logoutBtn.textContent = "تسجيل الخروج";
-    showAuthMessage("سجّل الدخول أو أنشئ حسابًا للمتابعة.", false);
-  }
+onAuthStateChanged(auth,(user)=>{
+if(user){
+guestMode=false;
+authWrap.style.display="none";
+appMain.style.display="block";
+userBar.style.display="flex";
+userEmail.textContent=user.displayName||user.email||"حساب Smart AI";
+logoutBtn.textContent="تسجيل الخروج";
+window.setAccountStorage(user.uid);
+}else if(guestMode){
+authWrap.style.display="none";
+appMain.style.display="block";
+userBar.style.display="flex";
+userEmail.textContent="تستخدم Smart AI كزائر";
+logoutBtn.textContent="تسجيل الدخول";
+}else{
+authWrap.style.display="block";
+appMain.style.display="none";
+userBar.style.display="none";
+userEmail.textContent="";
+logoutBtn.textContent="تسجيل الخروج";
+showAuthMessage("سجّل الدخول أو أنشئ حسابًا للمتابعة.",false);
+}
 });
 </script>
 </body>
