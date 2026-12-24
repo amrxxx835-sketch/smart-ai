@@ -717,9 +717,12 @@ function drawPresenter(ctx, time, speaking, caption) {
 function getArabicSpeechVoice() {
   const voices = speechSynthesis.getVoices() || [];
 
-  return voices.find(v => /^ar(-|_)?eg/i.test(v.lang || "")) ||
+  // Prefer Microsoft's male Arabic Saudi voice when it is installed.
+  return voices.find(v => /naayf|نايف/i.test(v.name || "")) ||
+         voices.find(v => /^ar[-_]sa/i.test(v.lang || "")) ||
+         voices.find(v => /^ar[-_]?eg/i.test(v.lang || "")) ||
          voices.find(v => /^ar/i.test(v.lang || "")) ||
-         voices.find(v => /hoda|naayf|arabic|العربية|هدى|نايف/i.test(v.name || "")) ||
+         voices.find(v => /hoda|arabic|العربية|هدى/i.test(v.name || "")) ||
          null;
 }
 
@@ -975,37 +978,72 @@ async function generateVideo() {
 
     speechSynthesis.cancel();
 
-    const utterance = new SpeechSynthesisUtterance(narration);
-    if (voice) utterance.voice = voice;
-    utterance.lang = voice && voice.lang ? voice.lang : "ar-EG";
-    utterance.rate = 0.93;
-    utterance.pitch = 1.0;
-    utterance.volume = 1;
+    // Split the narration into short chunks to reduce browser TTS cut-offs.
+    const speechChunks = [];
+    let chunkText = "";
+    for (const word of narration.split(/\\s+/)) {
+      const candidate = chunkText ? chunkText + " " + word : word;
+      if (candidate.length > 145 && chunkText) {
+        speechChunks.push(chunkText);
+        chunkText = word;
+      } else {
+        chunkText = candidate;
+      }
+    }
+    if (chunkText) speechChunks.push(chunkText);
+
+    let chunkIndex = 0;
+    let speechOffset = 0;
 
     const speechFinished = new Promise((resolve, reject) => {
-      utterance.onstart = () => {
-        speechStarted = true;
-        speaking = true;
-        status.textContent = usingBrowserFallback
-          ? "لم يظهر صوت عربي محدد؛ نجرب صوت المتصفح الافتراضي باللغة العربية..."
-          : "المقدم يشرح الآن... جارٍ تسجيل الفيديو والصوت.";
-        if (recorder.state === "inactive") recorder.start(500);
-      };
-      utterance.onboundary = event => {
-        if (typeof event.charIndex === "number") {
-          charProgress = Math.min(narration.length, event.charIndex);
+      const speakNextChunk = () => {
+        if (chunkIndex >= speechChunks.length) {
+          speaking = false;
+          finished = true;
+          charProgress = narration.length;
+          resolve();
+          return;
         }
+
+        const chunk = speechChunks[chunkIndex];
+        const chunkStart = speechOffset;
+        const utterance = new SpeechSynthesisUtterance(chunk);
+        utterance.voice = voice;
+        utterance.lang = voice.lang || "ar-EG";
+        utterance.rate = 0.90;
+        utterance.pitch = 1.0;
+        utterance.volume = 1;
+
+        utterance.onstart = () => {
+          speechStarted = true;
+          speaking = true;
+          status.textContent = "المقدم يشرح الآن بصوت عربي رجالي... جارٍ تسجيل الفيديو والصوت.";
+          if (recorder.state === "inactive") recorder.start(500);
+        };
+
+        utterance.onboundary = event => {
+          if (typeof event.charIndex === "number") {
+            charProgress = Math.min(narration.length, chunkStart + event.charIndex);
+          }
+        };
+
+        utterance.onend = () => {
+          speechOffset = Math.min(narration.length, chunkStart + chunk.length + 1);
+          charProgress = speechOffset;
+          chunkIndex += 1;
+          speaking = false;
+          setTimeout(speakNextChunk, 120);
+        };
+
+        utterance.onerror = event => {
+          speaking = false;
+          reject(new Error("تعذر تشغيل الجزء الصوتي رقم " + (chunkIndex + 1) + ": " + event.error));
+        };
+
+        speechSynthesis.speak(utterance);
       };
-      utterance.onend = () => {
-        speaking = false;
-        finished = true;
-        charProgress = narration.length;
-        resolve();
-      };
-      utterance.onerror = event => {
-        speaking = false;
-        reject(new Error("تعذر تشغيل الصوت العربي: " + event.error));
-      };
+
+      speakNextChunk();
     });
 
     // Render the presenter continuously, but begin recording exactly when speech starts.
@@ -1024,12 +1062,8 @@ async function generateVideo() {
     };
     animationId = requestAnimationFrame(animatePresenter);
 
-    speechSynthesis.cancel();
-    await new Promise(resolve => setTimeout(resolve, 150));
-    speechSynthesis.speak(utterance);
-
     const speechTimeout = new Promise((_, reject) => {
-      setTimeout(() => reject(new Error("لم يبدأ التعليق الصوتي أو لم ينتهِ. تأكد من وجود صوت عربي في Windows ثم حاول مجددًا.")), 90000);
+      setTimeout(() => reject(new Error("لم يبدأ التعليق الصوتي أو لم ينتهِ. تأكد من تثبيت صوت عربي ثم حاول مجددًا.")), 90000);
     });
     await Promise.race([speechFinished, speechTimeout]);
 
