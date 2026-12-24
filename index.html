@@ -717,13 +717,8 @@ function drawPresenter(ctx, time, speaking, caption) {
 function getArabicSpeechVoice() {
   const voices = speechSynthesis.getVoices() || [];
 
-  // Prefer Microsoft's male Arabic Saudi voice when it is installed.
-  return voices.find(v => /naayf|نايف/i.test(v.name || "")) ||
-         voices.find(v => /^ar[-_]sa/i.test(v.lang || "")) ||
-         voices.find(v => /^ar[-_]?eg/i.test(v.lang || "")) ||
-         voices.find(v => /^ar/i.test(v.lang || "")) ||
-         voices.find(v => /hoda|arabic|العربية|هدى/i.test(v.name || "")) ||
-         null;
+  // Use only the confirmed male Microsoft Arabic voice; never silently fall back to a female voice.
+  return voices.find(v => /naayf|نايف/i.test(v.name || "")) || null;
 }
 
 async function waitForArabicVoice() {
@@ -1017,7 +1012,7 @@ async function generateVideo() {
         utterance.onstart = () => {
           speechStarted = true;
           speaking = true;
-          status.textContent = "المقدم يشرح الآن بصوت عربي رجالي... جارٍ تسجيل الفيديو والصوت.";
+          status.textContent = "المقدم يشرح الآن بصوت " + voice.name + "... جارٍ تسجيل الفيديو والصوت.";
           if (recorder.state === "inactive") recorder.start(500);
         };
 
