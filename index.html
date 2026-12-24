@@ -156,9 +156,13 @@ footer{text-align:center;color:#75849b;padding:25px;font-size:13px}
 <h3>🎬 إنشاء فيديو مجاني من مشاهد متعددة</h3>
 <p>ينشئ 3 صور مختلفة للمشهد، ثم يركّبها في فيديو بحركة كاميرا وانتقالات وخلفية صوتية بسيطة. ليس توليد فيديو حيًّا، ولا يتضمن تعليقًا صوتيًا بشريًا.</p>
 <textarea id="videoPrompt" maxlength="1500" placeholder="مثال: مدينة مستقبلية ليلًا، سيارات طائرة وأمطار وأضواء نيون..."></textarea>
+<label class="auth-field" style="margin-top:12px">
+<span>رمز تشغيل الفيديو</span>
+<input id="videoAccessCode" type="password" autocomplete="off" maxlength="160" placeholder="اكتب الرمز الذي أضفته في Cloudflare">
+</label>
 <p class="support-note">يعتمد على حصة Cloudflare Workers AI المجانية اليومية. عند انتهاء الحصة سيتوقف التوليد حتى إعادة ضبطها؛ لا نستخدم نموذج فيديو مدفوعًا أو AI Gateway credits.</p>
 <button class="send" style="padding:13px 22px;margin-top:12px" id="videoBtn" onclick="generateVideo()">إنشاء فيديو</button>
-<div class="status" id="videoStatus">اكتب وصفًا واضحًا للمشهد ثم اضغط إنشاء فيديو.</div>
+<div class="status" id="videoStatus">اكتب وصفًا واضحًا للمشهد، ثم أدخل رمز التشغيل واضغط إنشاء فيديو.</div>
 <div class="video-result" id="videoResult">
 <video id="resultVideo" controls playsinline></video>
 <a class="download-video-btn" id="downloadVideo" href="#" download="Smart-AI-Free-Video.webm">⬇ تحميل الفيديو</a>
@@ -549,6 +553,7 @@ function createFreeVideoSound(audioContext, destination, prompt) {
 
 async function generateVideo() {
   const prompt = document.getElementById("videoPrompt").value.trim();
+  const accessCode = document.getElementById("videoAccessCode").value.trim();
   const btn = document.getElementById("videoBtn");
   const status = document.getElementById("videoStatus");
   const result = document.getElementById("videoResult");
@@ -557,6 +562,10 @@ async function generateVideo() {
 
   if (!prompt) {
     status.textContent = "اكتب وصف الفيديو أولاً.";
+    return;
+  }
+  if (!accessCode) {
+    status.textContent = "اكتب رمز تشغيل الفيديو الذي أضفته في Cloudflare.";
     return;
   }
 
@@ -588,7 +597,7 @@ async function generateVideo() {
     const response = await fetch(API_BASE, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "video_generate", prompt })
+      body: JSON.stringify({ action: "video_generate", prompt, accessCode })
     });
 
     let data;
