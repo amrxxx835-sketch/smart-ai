@@ -817,12 +817,34 @@ async function generateVideo() {
     const data = await response.json();
 
     if (!response.ok || !data.success ||
-        !Array.isArray(data.scenes) || data.scenes.length < 2 ||
-        typeof data.narration !== "string" || !data.narration.trim()) {
-      throw new Error(data.details || data.error || "لم تصل مشاهد الشرح من الخادم.");
+        !Array.isArray(data.scenes) || data.scenes.length < 2) {
+      throw new Error(data.details || data.error || "لم تصل الصور التوضيحية من الخادم.");
     }
 
-    const narration = data.narration.trim();
+    status.textContent = "تم تجهيز الصور. جاري كتابة نص الشرح بالعربية...";
+
+    const scriptResponse = await fetch(API_BASE, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "chat",
+        message:
+          "اكتب نص شرح تعليمي بالعربية المصرية المبسطة عن الموضوع التالي. " +
+          "اجعله دقيقًا وسهلًا للمبتدئين، من 65 إلى 90 كلمة، في جمل قصيرة متتابعة. " +
+          "لا تكتب عنوانًا أو نقاطًا أو تعليمات للممثل. أعد نص الشرح فقط.\n\nالموضوع: " +
+          prompt,
+        history: []
+      })
+    });
+
+    const scriptData = await scriptResponse.json();
+
+    if (!scriptResponse.ok || !scriptData.success ||
+        typeof scriptData.reply !== "string" || scriptData.reply.trim().length < 35) {
+      throw new Error(scriptData.details || scriptData.error || "تعذر إعداد نص الشرح.");
+    }
+
+    const narration = scriptData.reply.trim().slice(0, 1100);
 
     const images = await Promise.all(data.scenes.map(src =>
       new Promise((resolve, reject) => {
@@ -888,7 +910,6 @@ async function generateVideo() {
       ctx.fillRect(480, 0, 374, 480);
 
       drawPresenter(ctx, elapsed, speaking, currentCaption());
-      animationId = requestAnimationFrame(drawFrame);
     }
 
     canvasStream = canvas.captureStream(frameRate);
@@ -935,7 +956,6 @@ async function generateVideo() {
         speaking = true;
         status.textContent = "المقدم يشرح الآن... جارٍ تسجيل الفيديو والصوت.";
         if (recorder.state === "inactive") recorder.start(250);
-        animationId = requestAnimationFrame(drawFrame);
       };
       utterance.onboundary = event => {
         if (typeof event.charIndex === "number") {
@@ -957,6 +977,13 @@ async function generateVideo() {
     // Start the recorder before speaking so the first syllable is not lost.
     drawFrame(startedAt);
     recorder.start(250);
+
+    const animatePresenter = now => {
+      drawFrame(now);
+      animationId = requestAnimationFrame(animatePresenter);
+    };
+    animationId = requestAnimationFrame(animatePresenter);
+
     speechSynthesis.speak(utterance);
 
     await speechFinished;
