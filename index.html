@@ -792,8 +792,9 @@ async function generateVideo() {
     status.textContent = "اختَر Entire Screen (الشاشة بالكامل)، وفعّل Share system audio (مشاركة صوت النظام) لتسجيل صوت المقدم.";
 
     tabStream = await navigator.mediaDevices.getDisplayMedia({
-      video: true,
-      audio: true
+      video: { displaySurface: "monitor" },
+      audio: true,
+      systemAudio: "include"
     });
 
     const tabAudioTracks = tabStream.getAudioTracks();
