@@ -72,22 +72,33 @@ async function verifyFirebaseToken(token) {
   return payload;
 }
 
-function extractText(result) {
+function extractText(result, depth = 0) {
+  if (depth > 8 || result == null) return "";
   if (typeof result === "string") return result.trim();
-  if (!result || typeof result !== "object") return "";
   if (Array.isArray(result)) {
     for (const item of result) {
-      const value = extractText(item);
+      const value = extractText(item, depth + 1);
       if (value) return value;
     }
     return "";
   }
-  for (const key of ["response", "output_text", "text", "content", "message", "choices", "result", "data"]) {
+  if (typeof result !== "object") return "";
+
+  // Workers AI models can return different response envelopes.
+  const preferredKeys = [
+    "response", "output_text", "generated_text", "generatedText",
+    "text", "content", "message", "choices", "output",
+    "completion", "answer", "final", "result", "data"
+  ];
+  for (const key of preferredKeys) {
     if (key in result) {
-      const value = extractText(result[key]);
+      const value = extractText(result[key], depth + 1);
       if (value) return value;
     }
   }
+
+  // Handle content blocks such as { type: "text", text: "..." }.
+  if (typeof result.text === "string") return result.text.trim();
   return "";
 }
 
