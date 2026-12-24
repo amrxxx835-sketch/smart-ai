@@ -855,9 +855,10 @@ async function generateVideo() {
       body: JSON.stringify({
         action: "chat",
         message:
-          "اكتب نص شرح تعليمي بالعربية المصرية المبسطة عن الموضوع التالي. " +
-          "اجعله دقيقًا وسهلًا للمبتدئين، من 65 إلى 90 كلمة، في جمل قصيرة متتابعة. " +
-          "لا تكتب عنوانًا أو نقاطًا أو تعليمات للممثل. أعد نص الشرح فقط.\n\nالموضوع: " +
+          "اكتب نص شرح تعليمي باللغة العربية الفصحى المبسطة، مناسبًا لصوت رجالي سعودي لتحويل النص إلى كلام. " +
+          "اجعله طبيعيًا وواضحًا وسهلًا للمبتدئين، من 85 إلى 110 كلمات، بجمل مترابطة ومتوسطة الطول. " +
+          "استخدم علامات الترقيم العربية في مواضع الوقف الطبيعية. تجنب العامية المصرية، والكلمات الأجنبية، والاختصارات، والرموز، والتكرار، والتعبيرات الغريبة. " +
+          "اكتب الأرقام بالكلمات، وضع التشكيل فقط على الكلمات التي قد يلتبس نطقها. لا تكتب عنوانًا أو نقاطًا أو تعليمات للمقدم. أعد نص الشرح فقط.\n\nالموضوع: " +
           prompt,
         history: []
       })
@@ -975,15 +976,37 @@ async function generateVideo() {
 
     // Split the narration into short chunks to reduce browser TTS cut-offs.
     const speechChunks = [];
+    const sentenceParts = narration.match(/[^.!؟؛]+[.!؟؛]?/g) || [narration];
     let chunkText = "";
-    for (const word of narration.split(/\s+/)) {
-      const candidate = chunkText ? chunkText + " " + word : word;
-      if (candidate.length > 145 && chunkText) {
-        speechChunks.push(chunkText);
-        chunkText = word;
-      } else {
+
+    // Keep whole Arabic sentences together so TTS does not pause mid-phrase.
+    for (const part of sentenceParts) {
+      const sentence = part.trim();
+      if (!sentence) continue;
+      const candidate = chunkText ? chunkText + " " + sentence : sentence;
+
+      if (candidate.length <= 230) {
         chunkText = candidate;
+        continue;
       }
+
+      if (chunkText) {
+        speechChunks.push(chunkText);
+        chunkText = "";
+      }
+
+      // Only split exceptionally long sentences, and only at word boundaries.
+      let wordPart = "";
+      for (const word of sentence.split(/\s+/)) {
+        const next = wordPart ? wordPart + " " + word : word;
+        if (next.length > 200 && wordPart) {
+          speechChunks.push(wordPart);
+          wordPart = word;
+        } else {
+          wordPart = next;
+        }
+      }
+      if (wordPart) chunkText = wordPart;
     }
     if (chunkText) speechChunks.push(chunkText);
 
@@ -1005,7 +1028,7 @@ async function generateVideo() {
         const utterance = new SpeechSynthesisUtterance(chunk);
         utterance.voice = voice;
         utterance.lang = voice.lang || "ar-EG";
-        utterance.rate = 0.90;
+        utterance.rate = 0.86;
         utterance.pitch = 1.0;
         utterance.volume = 1;
 
@@ -1027,7 +1050,7 @@ async function generateVideo() {
           charProgress = speechOffset;
           chunkIndex += 1;
           speaking = false;
-          setTimeout(speakNextChunk, 120);
+          setTimeout(speakNextChunk, 180);
         };
 
         utterance.onerror = event => {
