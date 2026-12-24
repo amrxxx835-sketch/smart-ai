@@ -153,19 +153,15 @@ footer{text-align:center;color:#75849b;padding:25px;font-size:13px}
 </section>
 
 <section class="panel" id="videoPanel">
-<h3>🎬 إنشاء فيديو حقيقي بالذكاء الاصطناعي</h3>
-<p>اكتب وصف المشهد. سيُنشأ مقطع متحرك حقيقي مع صوت متزامن، وليس عرض صور ثابتة.</p>
-<textarea id="videoPrompt" maxlength="1500" placeholder="مثال: مشهد سينمائي لمدينة مستقبلية وقت الغروب، سيارات تمر في الشوارع وأصوات المدينة..."></textarea>
-<label class="auth-field" style="margin-top:12px">
-<span>رمز تشغيل الفيديو</span>
-<input id="videoAccessCode" type="password" autocomplete="off" maxlength="160" placeholder="أدخِل الرمز الذي أعدّه صاحب حساب Cloudflare">
-</label>
-<p class="support-note">تنبيه: ميزة الفيديو مدفوعة. الإعداد الحالي يولّد 5 ثوانٍ بدقة 480p، وتكلفتها المنشورة التقريبية 0.25 دولار لكل محاولة مكتملة. لا تستخدمها إلا بعد موافقة صاحب حساب Cloudflare والتأكد من إعداد الرمز.</p>
-<button class="send" style="padding:13px 22px;margin-top:12px" id="videoBtn" onclick="generateVideo()">إنشاء فيديو (5 ثوانٍ)</button>
-<div class="status" id="videoStatus">الفيديو يتضمن حركة وصوتًا متزامنًا عند دعم النموذج لذلك.</div>
+<h3>🎬 إنشاء فيديو مجاني من مشاهد متعددة</h3>
+<p>ينشئ 3 صور مختلفة للمشهد، ثم يركّبها في فيديو بحركة كاميرا وانتقالات وخلفية صوتية بسيطة. ليس توليد فيديو حيًّا، ولا يتضمن تعليقًا صوتيًا بشريًا.</p>
+<textarea id="videoPrompt" maxlength="1500" placeholder="مثال: مدينة مستقبلية ليلًا، سيارات طائرة وأمطار وأضواء نيون..."></textarea>
+<p class="support-note">يعتمد على حصة Cloudflare Workers AI المجانية اليومية. عند انتهاء الحصة سيتوقف التوليد حتى إعادة ضبطها؛ لا نستخدم نموذج فيديو مدفوعًا أو AI Gateway credits.</p>
+<button class="send" style="padding:13px 22px;margin-top:12px" id="videoBtn" onclick="generateVideo()">إنشاء فيديو</button>
+<div class="status" id="videoStatus">اكتب وصفًا واضحًا للمشهد ثم اضغط إنشاء فيديو.</div>
 <div class="video-result" id="videoResult">
 <video id="resultVideo" controls playsinline></video>
-<a class="download-video-btn" id="downloadVideo" href="#" target="_blank" rel="noopener noreferrer">⬇ فتح الفيديو في صفحة جديدة</a>
+<a class="download-video-btn" id="downloadVideo" href="#" download="Smart-AI-Free-Video.webm">⬇ تحميل الفيديو</a>
 </div>
 </section>
 
@@ -466,45 +462,292 @@ supportStatus.textContent="فتحنا لك رسالة جاهزة في Gmail. ر�
 supportStatus.style.color="#86efac";
 });
 
-async function generateVideo(){
-const prompt=document.getElementById("videoPrompt").value.trim();
-const accessCode=document.getElementById("videoAccessCode").value.trim();
-const btn=document.getElementById("videoBtn");
-const status=document.getElementById("videoStatus");
-const result=document.getElementById("videoResult");
-const video=document.getElementById("resultVideo");
-const download=document.getElementById("downloadVideo");
+function drawFreeVideoScene(ctx, image, progress, sceneIndex, alpha = 1) {
+  const width = ctx.canvas.width;
+  const height = ctx.canvas.height;
+  const p = Math.max(0, Math.min(1, progress));
+  const cover = Math.max(width / image.width, height / image.height);
+  const zoom = 1.06 + (sceneIndex % 3) * 0.025 + 0.09 * p;
+  const drawWidth = image.width * cover * zoom;
+  const drawHeight = image.height * cover * zoom;
+  const extraX = Math.max(0, drawWidth - width);
+  const extraY = Math.max(0, drawHeight - height);
+  const paths = [
+    { fromX: 0.12, toX: 0.72, fromY: 0.35, toY: 0.58 },
+    { fromX: 0.78, toX: 0.30, fromY: 0.58, toY: 0.40 },
+    { fromX: 0.42, toX: 0.62, fromY: 0.22, toY: 0.76 }
+  ];
+  const path = paths[sceneIndex % paths.length];
+  const focusX = path.fromX + (path.toX - path.fromX) * p;
+  const focusY = path.fromY + (path.toY - path.fromY) * p;
+  const x = -extraX * focusX;
+  const y = -extraY * focusY;
 
-if(!prompt){status.textContent="اكتب وصف الفيديو أولاً.";return}
-if(!accessCode){status.textContent="أدخل رمز تشغيل الفيديو الذي أعدّه صاحب حساب Cloudflare.";return}
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(image, x, y, drawWidth, drawHeight);
+  ctx.restore();
+}
 
-btn.disabled=true;
-result.style.display="none";
-video.pause();
-video.removeAttribute("src");
-video.load();
-status.textContent="جاري إرسال طلب الفيديو... قد يستغرق الإنشاء بعض الوقت.";
+function createFreeVideoSound(audioContext, destination, prompt) {
+  const master = audioContext.createGain();
+  master.gain.value = 0.22;
+  master.connect(destination);
 
-try{
-const response=await fetch(API_BASE,{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({action:"video_generate",prompt,accessCode})
-});
-let data;
-try{data=await response.json()}
-catch{throw new Error("الخادم أرجع استجابة غير مفهومة. راجع نشر Worker.")}
-if(!response.ok||!data.success||!data.video)throw new Error(data.details||data.error||"تعذر إنشاء الفيديو");
-video.src=data.video;
-video.load();
-download.href=data.video;
-download.textContent="⬇ فتح الفيديو في صفحة جديدة";
-result.style.display="block";
-status.textContent="تم إنشاء الفيديو. شغّله من المشغل لسماع الصوت المتزامن إن كان موجودًا في الناتج. ✅";
-try{await video.play()}catch(_){}
-}catch(error){
-status.textContent="لم يتم إنشاء الفيديو: "+error.message;
-}finally{btn.disabled=false}
+  const oscillators = [];
+  const notes = [110, 164.81, 220];
+  notes.forEach((frequency, index) => {
+    const osc = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    osc.type = "sine";
+    osc.frequency.value = frequency;
+    gain.gain.value = [0.11, 0.065, 0.035][index];
+    osc.connect(gain);
+    gain.connect(master);
+    osc.start();
+    oscillators.push(osc);
+  });
+
+  const bufferLength = audioContext.sampleRate * 2;
+  const noiseBuffer = audioContext.createBuffer(1, bufferLength, audioContext.sampleRate);
+  const channel = noiseBuffer.getChannelData(0);
+  for (let i = 0; i < bufferLength; i++) {
+    channel[i] = (Math.random() * 2 - 1) * 0.25;
+  }
+
+  const noise = audioContext.createBufferSource();
+  noise.buffer = noiseBuffer;
+  noise.loop = true;
+
+  const filter = audioContext.createBiquadFilter();
+  const noiseGain = audioContext.createGain();
+  const lowerPrompt = prompt.toLowerCase();
+
+  if (/مطر|rain|مياه|بحر|موج|ocean|water|wind|رياح/.test(lowerPrompt)) {
+    filter.type = "lowpass";
+    filter.frequency.value = 650;
+    noiseGain.gain.value = 0.13;
+  } else {
+    filter.type = "lowpass";
+    filter.frequency.value = 260;
+    noiseGain.gain.value = 0.045;
+  }
+
+  noise.connect(filter);
+  filter.connect(noiseGain);
+  noiseGain.connect(master);
+  noise.start();
+
+  return () => {
+    try {
+      oscillators.forEach(osc => osc.stop());
+      noise.stop();
+      master.disconnect();
+    } catch (_) {}
+  };
+}
+
+async function generateVideo() {
+  const prompt = document.getElementById("videoPrompt").value.trim();
+  const btn = document.getElementById("videoBtn");
+  const status = document.getElementById("videoStatus");
+  const result = document.getElementById("videoResult");
+  const video = document.getElementById("resultVideo");
+  const download = document.getElementById("downloadVideo");
+
+  if (!prompt) {
+    status.textContent = "اكتب وصف الفيديو أولاً.";
+    return;
+  }
+
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+    status.textContent = "متصفحك لا يدعم تسجيل الفيديو. جرّب Google Chrome أو Edge على الكمبيوتر.";
+    return;
+  }
+
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) {
+    status.textContent = "متصفحك لا يدعم إنشاء المسار الصوتي المطلوب.";
+    return;
+  }
+
+  btn.disabled = true;
+  result.style.display = "none";
+  video.pause();
+  video.removeAttribute("src");
+  video.load();
+  status.textContent = "جاري إنشاء 3 مشاهد مختلفة باستخدام الحصة المجانية...";
+
+  let canvasStream = null;
+  let combinedStream = null;
+  let audioContext = null;
+  let stopSound = null;
+  let recorder = null;
+
+  try {
+    const response = await fetch(API_BASE, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "video_generate", prompt })
+    });
+
+    let data;
+    try {
+      data = await response.json();
+    } catch (_) {
+      throw new Error("الخادم أرجع استجابة غير مفهومة.");
+    }
+
+    if (!response.ok || !data.success || !Array.isArray(data.scenes) || data.scenes.length < 2) {
+      throw new Error(data.details || data.error || "لم تصل مشاهد الفيديو من الخادم.");
+    }
+
+    status.textContent = "تم إنشاء المشاهد. جاري تركيب الحركة والصوت...";
+
+    const images = await Promise.all(data.scenes.map(src => new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error("تعذر تحميل إحدى صور المشاهد."));
+      image.src = src;
+    })));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 854;
+    canvas.height = 480;
+    const ctx = canvas.getContext("2d", { alpha: false });
+    if (!ctx) throw new Error("تعذر تجهيز مساحة رسم الفيديو.");
+
+    const frameRate = 24;
+    const sceneDuration = 4;
+    const transitionDuration = 0.65;
+    const sceneStep = sceneDuration - transitionDuration;
+    const totalDuration = sceneStep * (images.length - 1) + sceneDuration;
+
+    function drawFrame(elapsed) {
+      ctx.fillStyle = "#050914";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const t = Math.max(0, Math.min(totalDuration, elapsed));
+      const currentIndex = Math.min(images.length - 1, Math.floor(t / sceneStep));
+      const localTime = t - currentIndex * sceneStep;
+
+      if (currentIndex > 0 && localTime < transitionDuration) {
+        const fade = localTime / transitionDuration;
+        const previousProgress = (sceneDuration - transitionDuration + localTime) / sceneDuration;
+        drawFreeVideoScene(ctx, images[currentIndex - 1], previousProgress, currentIndex - 1, 1);
+        drawFreeVideoScene(ctx, images[currentIndex], localTime / sceneDuration, currentIndex, fade);
+      } else {
+        drawFreeVideoScene(ctx, images[currentIndex], localTime / sceneDuration, currentIndex, 1);
+      }
+
+      ctx.fillStyle = "rgba(0,0,0,0.22)";
+      ctx.fillRect(0, 0, canvas.width, 14);
+      ctx.fillRect(0, canvas.height - 14, canvas.width, 14);
+    }
+
+    audioContext = new AudioContextClass();
+    await audioContext.resume();
+
+    const audioDestination = audioContext.createMediaStreamDestination();
+    stopSound = createFreeVideoSound(audioContext, audioDestination, prompt);
+
+    canvasStream = canvas.captureStream(frameRate);
+    combinedStream = new MediaStream([
+      ...canvasStream.getVideoTracks(),
+      ...audioDestination.stream.getAudioTracks()
+    ]);
+
+    const mimeType = [
+      "video/webm;codecs=vp9,opus",
+      "video/webm;codecs=vp8,opus",
+      "video/webm"
+    ].find(type => MediaRecorder.isTypeSupported(type));
+
+    if (!mimeType) throw new Error("صيغة تسجيل الفيديو غير مدعومة في المتصفح.");
+
+    const chunks = [];
+    recorder = new MediaRecorder(combinedStream, {
+      mimeType,
+      videoBitsPerSecond: 1800000,
+      audioBitsPerSecond: 96000
+    });
+
+    const recordingFinished = new Promise((resolve, reject) => {
+      recorder.ondataavailable = event => {
+        if (event.data && event.data.size > 0) chunks.push(event.data);
+      };
+      recorder.onerror = event => reject(event.error || new Error("حدث خطأ أثناء تسجيل الفيديو."));
+      recorder.onstop = () => resolve(new Blob(chunks, { type: recorder.mimeType || mimeType }));
+    });
+
+    drawFrame(0);
+    recorder.start(250);
+
+    await new Promise((resolve, reject) => {
+      const startedAt = performance.now();
+      let lastFrameAt = 0;
+      let stopped = false;
+
+      function renderNext(now) {
+        if (stopped) return;
+        try {
+          const elapsed = Math.min(totalDuration, (now - startedAt) / 1000);
+          if (now - lastFrameAt >= 1000 / frameRate || elapsed >= totalDuration) {
+            drawFrame(elapsed);
+            lastFrameAt = now;
+          }
+
+          if (elapsed >= totalDuration) {
+            stopped = true;
+            setTimeout(() => {
+              if (recorder && recorder.state !== "inactive") recorder.stop();
+              resolve();
+            }, 250);
+            return;
+          }
+
+          requestAnimationFrame(renderNext);
+        } catch (error) {
+          stopped = true;
+          if (recorder && recorder.state !== "inactive") recorder.stop();
+          reject(error);
+        }
+      }
+
+      requestAnimationFrame(renderNext);
+    });
+
+    const blob = await recordingFinished;
+    if (!blob || blob.size < 1000) throw new Error("ملف الفيديو الناتج فارغ أو غير مكتمل.");
+
+    if (window.smartAiVideoUrl) URL.revokeObjectURL(window.smartAiVideoUrl);
+    window.smartAiVideoUrl = URL.createObjectURL(blob);
+
+    video.src = window.smartAiVideoUrl;
+    video.load();
+
+    download.href = window.smartAiVideoUrl;
+    download.download = "Smart-AI-Free-Video.webm";
+    download.removeAttribute("target");
+    result.style.display = "block";
+
+    status.textContent = "تم إنشاء الفيديو! يحتوي على 3 مشاهد مختلفة وحركة كاميرا وانتقالات وخلفية صوتية بسيطة. لا يحتوي على حوار بشري.";
+    try { await video.play(); } catch (_) {}
+
+  } catch (error) {
+    status.textContent = "لم يتم إنشاء الفيديو: " + (error.message || "حدث خطأ غير معروف.");
+  } finally {
+    if (recorder && recorder.state !== "inactive") {
+      try { recorder.stop(); } catch (_) {}
+    }
+    if (combinedStream) combinedStream.getTracks().forEach(track => track.stop());
+    if (canvasStream) canvasStream.getTracks().forEach(track => track.stop());
+    if (stopSound) stopSound();
+    if (audioContext && audioContext.state !== "closed") {
+      try { await audioContext.close(); } catch (_) {}
+    }
+    btn.disabled = false;
+  }
 }
 
 async function generateImage(){
