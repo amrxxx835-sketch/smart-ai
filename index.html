@@ -981,7 +981,7 @@ async function generateVideo() {
     // Split the narration into short chunks to reduce browser TTS cut-offs.
     const speechChunks = [];
     let chunkText = "";
-    for (const word of narration.split(/\\s+/)) {
+    for (const word of narration.split(/\s+/)) {
       const candidate = chunkText ? chunkText + " " + word : word;
       if (candidate.length > 145 && chunkText) {
         speechChunks.push(chunkText);
