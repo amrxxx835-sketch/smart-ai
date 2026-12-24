@@ -817,7 +817,7 @@ async function generateVideo() {
 
     const voice = await waitForArabicVoice();
     if (!voice) {
-      throw new Error("لم يتم العثور على صوت تحويل النص إلى كلام باللغة العربية في Windows. أضف صوتًا عربيًا من إعدادات Windows ثم أعد المحاولة.");
+      throw new Error("Chrome لا يرى صوت Microsoft Naayf حتى الآن. أغلق جميع نوافذ Chrome وافتحه من جديد، ثم أعد المحاولة.");
     }
     const usingBrowserFallback = false;
 
