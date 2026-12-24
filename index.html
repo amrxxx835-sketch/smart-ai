@@ -803,7 +803,10 @@ async function generateVideo() {
     }
 
     const voice = await waitForArabicVoice();
-    const usingBrowserFallback = !voice;
+    if (!voice) {
+      throw new Error("لم يتم العثور على صوت تحويل النص إلى كلام باللغة العربية في Windows. أضف صوتًا عربيًا من إعدادات Windows ثم أعد المحاولة.");
+    }
+    const usingBrowserFallback = false;
 
     const idToken = typeof window.getSmartAiIdToken === "function"
       ? await window.getSmartAiIdToken()
@@ -990,19 +993,30 @@ async function generateVideo() {
       };
     });
 
-    // Start the recorder before speaking so the first syllable is not lost.
+    // Start drawing first; start recording only when speech actually begins.
     drawFrame(startedAt);
-    recorder.start(250);
-
     const animatePresenter = now => {
+      const elapsed = (now - startedAt) / 1000;
+      if (speaking && charProgress === 0) {
+        const estimatedDuration = Math.max(12, narrationWords * 0.42);
+        charProgress = Math.min(
+          narration.length,
+          Math.floor((elapsed / estimatedDuration) * narration.length)
+        );
+      }
       drawFrame(now);
       animationId = requestAnimationFrame(animatePresenter);
     };
     animationId = requestAnimationFrame(animatePresenter);
 
+    speechSynthesis.cancel();
+    await new Promise(resolve => setTimeout(resolve, 150));
     speechSynthesis.speak(utterance);
 
-    await speechFinished;
+    const speechTimeout = new Promise((_, reject) => {
+      setTimeout(() => reject(new Error("لم يبدأ التعليق الصوتي أو لم ينتهِ. تأكد من وجود صوت عربي في Windows ثم حاول مجددًا.")), 90000);
+    });
+    await Promise.race([speechFinished, speechTimeout]);
 
     if (!speechStarted) {
       throw new Error("لم يبدأ صوت المقدم.");
