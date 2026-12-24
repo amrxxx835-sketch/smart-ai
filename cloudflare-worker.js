@@ -1,4 +1,4 @@
-const CHAT_MODEL = "@cf/qwen/qwen3.8-27b";
+const CHAT_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
 const FIREBASE_PROJECT_ID = "smart-ai-e41e0";
 const FIREBASE_JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
