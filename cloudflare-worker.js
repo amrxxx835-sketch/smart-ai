@@ -259,7 +259,7 @@ export default {
               { role: "user", content: sourcePrompt }
             ],
             max_completion_tokens: 500,
-            reasoning_effort: "low"
+            chat_template_kwargs: { enable_thinking: false }
           });
           prompt = cleanPrompt(extractText(translated)) || sourcePrompt;
         } catch (error) {
@@ -299,7 +299,7 @@ export default {
             { role: "user", content: body.message.trim() }
           ],
           max_completion_tokens: 800,
-          reasoning_effort: "low"
+          chat_template_kwargs: { enable_thinking: false }
         });
 
         const reply = extractText(result);
