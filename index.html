@@ -791,10 +791,25 @@ async function generateVideo() {
   try {
     status.textContent = "اختَر Entire Screen (الشاشة بالكامل)، وفعّل Share system audio (مشاركة صوت النظام) لتسجيل صوت المقدم.";
 
+    const supportedCaptureOptions =
+      navigator.mediaDevices.getSupportedConstraints?.() || {};
+    const capturedAudioOptions = {};
+    if (supportedCaptureOptions.suppressLocalAudioPlayback) {
+      capturedAudioOptions.suppressLocalAudioPlayback = false;
+    }
+    if (supportedCaptureOptions.restrictOwnAudio) {
+      capturedAudioOptions.restrictOwnAudio = false;
+    }
+
     tabStream = await navigator.mediaDevices.getDisplayMedia({
-      video: { displaySurface: "monitor" },
-      audio: true,
-      systemAudio: "include"
+      video: true,
+      audio: Object.keys(capturedAudioOptions).length
+        ? capturedAudioOptions
+        : true,
+      preferCurrentTab: false,
+      selfBrowserSurface: "include",
+      systemAudio: "include",
+      monitorTypeSurfaces: "include"
     });
 
     const tabAudioTracks = tabStream.getAudioTracks();
@@ -974,7 +989,7 @@ async function generateVideo() {
         status.textContent = usingBrowserFallback
           ? "لم يظهر صوت عربي محدد؛ نجرب صوت المتصفح الافتراضي باللغة العربية..."
           : "المقدم يشرح الآن... جارٍ تسجيل الفيديو والصوت.";
-        if (recorder.state === "inactive") recorder.start(250);
+        if (recorder.state === "inactive") recorder.start(500);
       };
       utterance.onboundary = event => {
         if (typeof event.charIndex === "number") {
@@ -993,7 +1008,7 @@ async function generateVideo() {
       };
     });
 
-    // Start drawing first; start recording only when speech actually begins.
+    // Render the presenter continuously, but begin recording exactly when speech starts.
     drawFrame(startedAt);
     const animatePresenter = now => {
       const elapsed = (now - startedAt) / 1000;
@@ -1018,6 +1033,10 @@ async function generateVideo() {
     });
     await Promise.race([speechFinished, speechTimeout]);
 
+    if (recorder.state === "inactive") {
+      throw new Error("بدأ الصوت وانتهى، لكن مسجل الفيديو لم يبدأ. أعد المحاولة وتأكد من مشاركة صوت النظام.");
+    }
+
     if (!speechStarted) {
       throw new Error("لم يبدأ صوت المقدم.");
     }
@@ -1025,13 +1044,17 @@ async function generateVideo() {
     // Hold the final frame briefly after the narration ends.
     speaking = false;
     charProgress = narration.length;
-    await new Promise(resolve => setTimeout(resolve, 700));
+    await new Promise(resolve => setTimeout(resolve, 1000));
 
-    if (recorder.state !== "inactive") recorder.stop();
+    if (recorder.state === "recording") {
+      try { recorder.requestData(); } catch (_) {}
+      await new Promise(resolve => setTimeout(resolve, 150));
+      recorder.stop();
+    }
 
     const blob = await recordingFinished;
-    if (!blob || blob.size < 1000) {
-      throw new Error("ملف الفيديو الناتج فارغ.");
+    if (!blob || blob.size < 10000) {
+      throw new Error("التسجيل لم ينتج بيانات فيديو كافية. تأكد من اختيار Entire Screen ومشاركة صوت النظام ثم أعد المحاولة.");
     }
 
     if (window.smartAiVideoUrl) URL.revokeObjectURL(window.smartAiVideoUrl);
