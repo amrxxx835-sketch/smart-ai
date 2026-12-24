@@ -85,10 +85,20 @@ function extractText(result, depth = 0) {
   if (typeof result !== "object") return "";
 
   // Workers AI models can return different response envelopes.
+  // OpenAI-compatible chat response: choices[0].message.content
+  if (Array.isArray(result.choices)) {
+    for (const choice of result.choices) {
+      const messageText = extractText(choice && choice.message, depth + 1);
+      if (messageText) return messageText;
+      const choiceText = extractText(choice && choice.text, depth + 1);
+      if (choiceText) return choiceText;
+    }
+  }
+
   const preferredKeys = [
     "response", "output_text", "generated_text", "generatedText",
-    "text", "content", "message", "choices", "output",
-    "completion", "answer", "final", "result", "data"
+    "text", "content", "message", "output", "completion",
+    "answer", "final", "result", "data"
   ];
   for (const key of preferredKeys) {
     if (key in result) {
@@ -182,7 +192,7 @@ export default {
                 { role: "user", content: topic }
               ],
               max_completion_tokens: 300,
-              reasoning_effort: "low"
+              chat_template_kwargs: { enable_thinking: false }
             });
             englishTopic = cleanPrompt(extractText(translated));
           } catch (error) {
