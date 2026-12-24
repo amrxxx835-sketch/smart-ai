@@ -854,7 +854,7 @@ async function generateVideo() {
     }
 
     const narration = scriptData.reply.trim().slice(0, 1800);
-    const narrationWords = narration.split(/\\s+/).filter(Boolean).length;
+    const narrationWords = narration.split(/\s+/).filter(Boolean).length;
     if (narrationWords < 55) {
       throw new Error("نص الشرح الذي رجع من النموذج قصير جدًا. أعد المحاولة للحصول على شرح أطول.");
     }
