@@ -715,27 +715,39 @@ function drawPresenter(ctx, time, speaking, caption) {
 }
 
 function getArabicSpeechVoice() {
-  const voices = speechSynthesis.getVoices();
-  return voices.find(v => /^ar(-|_)?eg/i.test(v.lang)) ||
-         voices.find(v => /^ar/i.test(v.lang)) ||
+  const voices = speechSynthesis.getVoices() || [];
+
+  return voices.find(v => /^ar(-|_)?eg/i.test(v.lang || "")) ||
+         voices.find(v => /^ar/i.test(v.lang || "")) ||
+         voices.find(v => /hoda|naayf|arabic|العربية|هدى|نايف/i.test(v.name || "")) ||
          null;
 }
 
 async function waitForArabicVoice() {
-  let voice = getArabicSpeechVoice();
-  if (voice) return voice;
+  if (!("speechSynthesis" in window)) return null;
 
-  await new Promise(resolve => {
-    let finished = false;
-    const done = () => {
-      if (finished) return;
-      finished = true;
-      resolve();
-    };
-    speechSynthesis.addEventListener("voiceschanged", done, { once: true });
-    setTimeout(done, 1800);
-  });
+  // Some browsers populate the voice list shortly after the page loads.
+  speechSynthesis.getVoices();
 
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const voice = getArabicSpeechVoice();
+    if (voice) return voice;
+
+    await new Promise(resolve => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        resolve();
+      };
+
+      speechSynthesis.addEventListener("voiceschanged", finish, { once: true });
+      setTimeout(finish, 500);
+    });
+  }
+
+  // Return null instead of blocking video generation.
+  // The browser will be asked to select its best available voice for ar-EG.
   return getArabicSpeechVoice();
 }
 
@@ -791,9 +803,7 @@ async function generateVideo() {
     }
 
     const voice = await waitForArabicVoice();
-    if (!voice) {
-      throw new Error("لم نعثر على صوت عربي في جهازك. أضف صوت تحويل النص إلى كلام باللغة العربية في إعدادات Windows ثم أعد المحاولة.");
-    }
+    const usingBrowserFallback = !voice;
 
     const idToken = typeof window.getSmartAiIdToken === "function"
       ? await window.getSmartAiIdToken()
@@ -944,8 +954,8 @@ async function generateVideo() {
     speechSynthesis.cancel();
 
     const utterance = new SpeechSynthesisUtterance(narration);
-    utterance.voice = voice;
-    utterance.lang = voice.lang || "ar-EG";
+    if (voice) utterance.voice = voice;
+    utterance.lang = voice && voice.lang ? voice.lang : "ar-EG";
     utterance.rate = 0.93;
     utterance.pitch = 1.0;
     utterance.volume = 1;
@@ -954,7 +964,9 @@ async function generateVideo() {
       utterance.onstart = () => {
         speechStarted = true;
         speaking = true;
-        status.textContent = "المقدم يشرح الآن... جارٍ تسجيل الفيديو والصوت.";
+        status.textContent = usingBrowserFallback
+          ? "لم يظهر صوت عربي محدد؛ نجرب صوت المتصفح الافتراضي باللغة العربية..."
+          : "المقدم يشرح الآن... جارٍ تسجيل الفيديو والصوت.";
         if (recorder.state === "inactive") recorder.start(250);
       };
       utterance.onboundary = event => {
@@ -1014,7 +1026,9 @@ async function generateVideo() {
     download.download = "Smart-AI-Presenter.webm";
     result.style.display = "block";
 
-    status.textContent = "تم إنشاء فيديو الشرح بالمقدم والصوت العربي والصور التوضيحية. ✅";
+    status.textContent = usingBrowserFallback
+      ? "تم إنشاء الفيديو. استخدم المتصفح صوته الافتراضي؛ راجع الصوت للتأكد من وضوح العربية. ✅"
+      : "تم إنشاء فيديو الشرح بالمقدم والصوت العربي والصور التوضيحية. ✅";
     try { await video.play(); } catch (_) {}
 
   } catch (error) {
