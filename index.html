@@ -790,14 +790,32 @@ async function generateVideo() {
   try {
     status.textContent = "اختَر This Tab (هذا التبويب)، وفعّل Share tab audio (مشاركة صوت التبويب).";
 
-    // Request the current browser tab and its audio. This avoids depending on
-    // full-screen system-audio capture, which varies by operating system.
+    // Capture the tab audio for the final file, but suppress local speaker
+    // playback while it is being recorded. Supported in recent Chrome/Edge.
+    const supportedConstraints =
+      navigator.mediaDevices.getSupportedConstraints?.() || {};
+    const audioCaptureOptions = {};
+    if (supportedConstraints.suppressLocalAudioPlayback) {
+      audioCaptureOptions.suppressLocalAudioPlayback = true;
+    }
+
     tabStream = await navigator.mediaDevices.getDisplayMedia({
       video: true,
-      audio: true,
+      audio: Object.keys(audioCaptureOptions).length
+        ? audioCaptureOptions
+        : true,
       preferCurrentTab: true,
       selfBrowserSurface: "include"
     });
+
+    const audioTrack = tabStream.getAudioTracks()[0];
+    const audioSettings = audioTrack?.getSettings?.() || {};
+    if (supportedConstraints.suppressLocalAudioPlayback &&
+        audioSettings.suppressLocalAudioPlayback !== true) {
+      throw new Error(
+        "المتصفح لم يفعّل كتم الصوت أثناء التسجيل. استخدم إصدارًا حديثًا من Chrome أو Edge ثم أعد المحاولة."
+      );
+    }
 
     const tabAudioTracks = tabStream.getAudioTracks();
     if (!tabAudioTracks.length) {
