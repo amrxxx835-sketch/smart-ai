@@ -819,7 +819,7 @@ async function generateVideo() {
 
     const tabAudioTracks = tabStream.getAudioTracks();
     if (!tabAudioTracks.length) {
-      throw new Error("لم يتم التقاط صوت النظام. أعد المحاولة واختر Entire Screen وفعّل Share system audio.");
+      throw new Error("لم يتم التقاط صوت التبويب. أعد المحاولة واختر This Tab وفعّل Share tab audio.");
     }
 
     videoStage = "تحميل الصوت العربي";
