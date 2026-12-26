@@ -785,29 +785,18 @@ async function generateVideo() {
   let recorder = null;
   let speechStarted = false;
   let animationId = null;
+  let videoStage = "مشاركة تبويب Chrome";
 
   try {
-    status.textContent = "اختَر Entire Screen (الشاشة بالكامل)، وفعّل Share system audio (مشاركة صوت النظام) لتسجيل صوت المقدم.";
+    status.textContent = "اختَر This Tab (هذا التبويب)، وفعّل Share tab audio (مشاركة صوت التبويب).";
 
-    const supportedCaptureOptions =
-      navigator.mediaDevices.getSupportedConstraints?.() || {};
-    const capturedAudioOptions = {};
-    if (supportedCaptureOptions.suppressLocalAudioPlayback) {
-      capturedAudioOptions.suppressLocalAudioPlayback = false;
-    }
-    if (supportedCaptureOptions.restrictOwnAudio) {
-      capturedAudioOptions.restrictOwnAudio = false;
-    }
-
+    // Request the current browser tab and its audio. This avoids depending on
+    // full-screen system-audio capture, which varies by operating system.
     tabStream = await navigator.mediaDevices.getDisplayMedia({
       video: true,
-      audio: Object.keys(capturedAudioOptions).length
-        ? capturedAudioOptions
-        : true,
-      preferCurrentTab: false,
-      selfBrowserSurface: "include",
-      systemAudio: "include",
-      monitorTypeSurfaces: "include"
+      audio: true,
+      preferCurrentTab: true,
+      selfBrowserSurface: "include"
     });
 
     const tabAudioTracks = tabStream.getAudioTracks();
@@ -815,12 +804,14 @@ async function generateVideo() {
       throw new Error("لم يتم التقاط صوت النظام. أعد المحاولة واختر Entire Screen وفعّل Share system audio.");
     }
 
+    videoStage = "تحميل الصوت العربي";
     const voice = await waitForArabicVoice();
     if (!voice) {
       throw new Error("Chrome لا يرى صوت Microsoft Naayf حتى الآن. أغلق جميع نوافذ Chrome وافتحه من جديد، ثم أعد المحاولة.");
     }
     const usingBrowserFallback = false;
 
+    videoStage = "التحقق من تسجيل الدخول";
     const idToken = typeof window.getSmartAiIdToken === "function"
       ? await window.getSmartAiIdToken()
       : null;
@@ -829,6 +820,7 @@ async function generateVideo() {
       throw new Error("سجّل الدخول بحسابك أولاً.");
     }
 
+    videoStage = "إنشاء الصور التوضيحية";
     status.textContent = "جاري كتابة الشرح وإنشاء الصور التوضيحية من الحصة المجانية...";
 
     const response = await fetch(API_BASE, {
@@ -847,6 +839,7 @@ async function generateVideo() {
       throw new Error(data.details || data.error || "لم تصل الصور التوضيحية من الخادم.");
     }
 
+    videoStage = "كتابة نص الشرح بالعربية";
     status.textContent = "تم تجهيز الصور. جاري كتابة نص الشرح بالعربية...";
 
     const scriptResponse = await fetch(API_BASE, {
@@ -949,20 +942,33 @@ async function generateVideo() {
       ...tabAudioTracks
     ]);
 
-    const mimeType = [
+    videoStage = "تهيئة مسجل الفيديو";
+    const mimeTypes = [
       "video/webm;codecs=vp9,opus",
       "video/webm;codecs=vp8,opus",
       "video/webm"
-    ].find(type => MediaRecorder.isTypeSupported(type));
+    ].filter(type => MediaRecorder.isTypeSupported(type));
 
-    if (!mimeType) throw new Error("صيغة تسجيل الفيديو غير مدعومة.");
+    if (!mimeTypes.length) throw new Error("المتصفح لا يدعم صيغة WebM اللازمة لتسجيل الفيديو.");
 
     const chunks = [];
-    recorder = new MediaRecorder(combinedStream, {
-      mimeType,
-      videoBitsPerSecond: 1800000,
-      audioBitsPerSecond: 128000
-    });
+    let recorderError = null;
+    for (const mimeType of mimeTypes) {
+      try {
+        recorder = new MediaRecorder(combinedStream, {
+          mimeType,
+          videoBitsPerSecond: 1800000,
+          audioBitsPerSecond: 128000
+        });
+        break;
+      } catch (error) {
+        recorderError = error;
+      }
+    }
+    if (!recorder) {
+      throw new Error("المتصفح رفض تهيئة مسجل الفيديو" +
+        (recorderError?.message ? ": " + recorderError.message : "."));
+    }
 
     const recordingFinished = new Promise((resolve, reject) => {
       recorder.ondataavailable = event => {
@@ -1013,6 +1019,7 @@ async function generateVideo() {
     let chunkIndex = 0;
     let speechOffset = 0;
 
+    videoStage = "تسجيل صوت المقدم والفيديو";
     const speechFinished = new Promise((resolve, reject) => {
       const speakNextChunk = () => {
         if (chunkIndex >= speechChunks.length) {
@@ -1126,7 +1133,8 @@ async function generateVideo() {
 
   } catch (error) {
     speechSynthesis.cancel();
-    status.textContent = "لم يتم إنشاء الفيديو: " + (error.message || "حدث خطأ غير معروف.");
+    status.textContent = "لم يتم إنشاء الفيديو أثناء " + videoStage + ": " +
+      (error.name ? error.name + " — " : "") + (error.message || "حدث خطأ غير معروف.");
   } finally {
     if (animationId) cancelAnimationFrame(animationId);
     if (recorder && recorder.state !== "inactive") {
